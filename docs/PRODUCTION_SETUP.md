@@ -120,6 +120,35 @@ no second digest push that day).
 
 ---
 
+## 2026-12-02 Daily schedule wired, and a 4-week intake sweep
+
+`MAINTENANCE_SCHEDULER_ENABLED=true` was set on `api` and RESOLVED-28 deployed. Verified live: the
+thread logged `MaintenanceScheduler fired=expire_stale_job_posts,daily_digest`, and the sweep
+reported `expired=0 scheduled_for_purge=0 purged=132` — the 132 `removed` JobPosts that had been
+sitting past their retention deadline since the schedule stopped running on 2026-10-04.
+
+Two facts the same run exposed, neither caused by the scheduler:
+
+- `DailyDigestJob` logged `no-op (no recently scored posts)`. Of 1,369 JobPosts exactly one was
+  `scored`, because deterministic triage leaves inbound postings `deferred`/`filtered`.
+- `push_subscriptions` is empty, so a populated digest would still end in `WebPushDispatcher`'s
+  skipped path. The owner has to subscribe from the PWA before any digest can be delivered.
+
+The container's tzdata predates BC's permanent-DST change, so it resolves
+`08:00 America/Vancouver` at `-08:00` (16:00 UTC) — an hour later than the owner's real clock.
+`MAINTENANCE_TIME_ZONE=America/Phoenix` would pin the intended hour without rebuilding the image.
+
+On owner instruction, `bin/remove-stale-intake --older-than-days 28 --apply` then soft-removed
+**877** posts created before 2026-11-04 (glassdoor 572, linkedin 303, manual 2), **including the 73
+with an Application** — 67 of them `applied/waiting`. The owner's reason: none of those
+applications produced so much as an interview. Each transition is audited with
+`reason: "age_sweep"`, and the rows carry a 2027-01-01 purge deadline; the 76 removed posts that
+have an Application are never hard-purged, so the application history survives. The open feed is
+now 309 active + 180 backlog, all dated 2026-11-04 or later. Note the tracker's default bin is
+`open`, so those 67 live applications now appear only under its Removed bin.
+
+---
+
 ## 2026-09-08 Production Fresh Start
 
 A deliberate full reset cleared all persistent application data (including the Profile, inbound
