@@ -152,6 +152,11 @@ Be honest about the current state — most of the suite is still to be written.
 - **api/** — `spec/models/scheduled_task_spec.rb`: the claim primitive — first claim wins, a second
   claim in the same window is refused, a later window claims again, the recorded timestamp is the
   claim moment, and tasks are tracked independently with one row each.
+- **api/** — `spec/services/stale_intake_removal_spec.rb`: owner-driven age sweep — dry-run reports
+  without writing, the cutoff is exclusive at the edge, backlog rows are included, each transition
+  is audited with `reason: "age_sweep"`, posts with an Application are removed but then survive
+  `ExpireStaleJobPostsJob`'s purge, an already-removed row keeps its existing purge deadline, and
+  `--skip-manual` spares owner-imported posts.
 - **api/** — `spec/jobs/parse_inbound_email_job_spec.rb`: job spec wiring the inbound parse job
   to the parser service for both the known-sender and LLM-fallback paths.
 - **api/** — `spec/services/application_route_resolver_spec.rb`: deterministic route-type

@@ -1659,3 +1659,20 @@ rake". Fix with `gem install bundler -v 4.0.13 --user-install` plus
 `bundle config set --local path "$HOME/<dir>"` (`api/.bundle` is gitignored, so this does not dirty
 the tree — do not install into `vendor/bundle`, which is not ignored). Until that is done
 `bin/rubocop` and `bundle exec rspec` both abort with `Bundler::GemNotFound`, not a code error.
+
+### 2026-12-02 — The api image's tzdata is older than the host's; check the offset it actually uses
+The deployed scheduler reported `target_at: 2026-12-02T04:00:00-08:00` while the same code on a
+WSL host with tzdata 2026f reported `-07:00`, because the Railway api image predates BC's
+permanent-DST change. Consequence: a target hour resolves against the *container's* rules, so
+"08:00 America/Vancouver" currently fires at 16:00 UTC — 09:00 on the owner's real clock. Read the
+offset back from `railway ssh --service api 'bin/run-maintenance --status'` rather than assuming the
+host's zoneinfo; `MAINTENANCE_TIME_ZONE=America/Phoenix` (permanently -07:00 in every tzdata
+release) pins the intended hour without rebuilding the image.
+
+### 2026-12-02 — The digest has no delivery target: zero push subscriptions in production
+With the scheduler live, `DailyDigestJob` ran and logged `no-op (no recently scored posts)`: of 1,369
+JobPosts only ONE is `scored` and none in the last 24h, because deterministic triage leaves inbound
+postings `deferred`/`filtered` (AGENTS.md 2026-09-08 saw the same thing break the tracker). Separately
+`push_subscriptions` is empty, so even a populated digest would end in `WebPushDispatcher`'s skipped
+path. A green "digest ran" log line therefore proves the schedule, not delivery — check
+`scoring_status` counts and `push_subscriptions` before concluding the digest works.

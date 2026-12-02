@@ -1,0 +1,32 @@
+#!/usr/bin/env ruby
+# Owner-driven bulk soft-removal of intake older than N days.
+#
+#   bin/remove-stale-intake --older-than-days 28            # dry run (default)
+#   bin/remove-stale-intake --older-than-days 28 --apply
+#   bin/remove-stale-intake --older-than-days 28 --apply --skip-manual
+#
+# Soft-remove only: rows keep a REMOVED_JOB_RETENTION_DAYS restore window and
+# each transition is audited. Posts with an Application are included by default
+# and are never hard-purged by the maintenance sweep.
+
+require_relative "../config/environment"
+require "json"
+require "optparse"
+
+options = { older_than_days: 28, dry_run: true, include_manual: true }
+
+OptionParser.new do |parser|
+  parser.banner = "Usage: bin/remove-stale-intake --older-than-days N [--apply] [--skip-manual]"
+  parser.on("--older-than-days N", Integer, "Age in days (default 28)") do |value|
+    options[:older_than_days] = value
+  end
+  parser.on("--dry-run", "Report without writing (default)") { options[:dry_run] = true }
+  parser.on("--apply", "Soft-remove the matching posts") { options[:dry_run] = false }
+  parser.on("--skip-manual", "Leave owner-imported (source: manual) posts alone") do
+    options[:include_manual] = false
+  end
+end.parse!
+
+abort("--older-than-days must be positive") unless options[:older_than_days].positive?
+
+puts JSON.pretty_generate(StaleIntakeRemoval.new(**options).call.to_h)

@@ -488,6 +488,15 @@ next tick rather than replayed per missed day, so a process that comes up after 
 runs each task once. `bin/run-maintenance` reports the schedule (`--status`) or runs it by hand
 (`--force`); it performs jobs inline, because an enqueued job would die with the one-off process.
 
+**Owner-driven age sweep (`StaleIntakeRemoval`)**: `bin/remove-stale-intake --older-than-days N
+[--apply] [--skip-manual]` soft-removes every JobPost past the cutoff, including ones with an
+Application — the blunt instrument for draining a feed that has grown past usefulness, as opposed
+to `ExpireStaleJobPostsJob`, which only auto-backlogs untouched `active` posts at
+`JOB_INTAKE_STALE_AFTER_DAYS`. Rows keep a `REMOVED_JOB_RETENTION_DAYS` restore window and each
+transition writes the usual `lifecycle_changed` audit event with `reason: "age_sweep"`. Rows with an
+Application are never hard-purged afterwards (RESOLVED-22), so applied history outlives the window.
+Already-removed rows are skipped so a re-run cannot extend an existing purge deadline.
+
 **Manual job import and exact-match comparison**:
 1. The authenticated owner uses the PWA's persistent **Import job** action to post a job-board
    URL, optional external application URL, and/or pasted posting text to `POST /api/job_posts`
