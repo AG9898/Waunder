@@ -595,3 +595,57 @@ shared browser they reduce waiting time, not usage, and waste work on jobs the o
 **Affects:** `.claude/skills/apply-session/`, `.agents/skills/apply-session/`,
 `.codex/skills/apply-session/`, `.gitignore` (`/.apply-session/`, `/.playwright-mcp/`),
 [`ARCHITECTURE.md`](ARCHITECTURE.md), `AGENTS.md`. No Rails, web, or worker code changes.
+
+---
+
+### RESOLVED-28 — Daily jobs run from a scheduler thread inside Puma, claimed through `scheduled_tasks`
+
+**Resolved:** 2026-12-02
+
+**Decision:** `MaintenanceScheduler` owns the app's daily schedule: one thread started inside Puma
+from `config/initializers/maintenance_scheduler.rb`, waking every `MAINTENANCE_TICK_SECONDS`
+(default 300) and enqueuing each task on the first tick at or after its target hour, at most once
+per calendar day in `MAINTENANCE_TIME_ZONE` (default `America/Vancouver`). Targets default to 04:00
+for `ExpireStaleJobPostsJob` and 08:00 for `DailyDigestJob`.
+
+1. **One claim per window.** Due-ness and the "it ran" write happen under a row lock on a
+   `scheduled_tasks` row, the single record of when a task last fired. `GET /api/intake` keeps
+   calling `MaintenanceScheduler.run_due!` as a restart-window fallback; because both triggers claim
+   the same row, a tick and a page load in one window still produce one run.
+2. **Catch-up, not replay.** A missed window fires once on the next tick. A process that comes up
+   after a day of downtime runs each task once rather than replaying every window it missed.
+3. **Claim before run.** The timestamp is written before the enqueue, so a job that raises is
+   skipped until its next window instead of being retried every tick.
+4. **`config/recurring.yml` no longer lists the two jobs.** Production does not run the Solid Queue
+   supervisor, so that file is inert; leaving the jobs in it would double-send the digest on any day
+   Solid Queue were switched back on, since Solid Queue does not share the `scheduled_tasks` claim.
+5. **Manual runs** go through `bin/run-maintenance` (`--status`, or `--force`), which performs jobs
+   inline because the in-process queue adapter dies with a one-off process.
+
+**Why:** RESOLVED-21 moved production to a bounded in-process async adapter and stopped starting the
+Solid Queue Puma plugin, which silently made `config/recurring.yml` dead config. `DailyDigestJob`
+therefore never ran in production at all — the digest push had never been delivered — and
+`ExpireStaleJobPostsJob` ran only when the owner happened to load the ingestion landing, because
+`GET /api/intake` was its sole trigger. Production evidence on 2026-12-02: `solid_queue_jobs` empty,
+`solid_queue_recurring_executions` 0 rows, `intake_controls.last_maintenance_at` stuck at
+2026-10-04, and 133 `removed` JobPosts sitting past their purge deadline. A sweep whose trigger is
+one screen's read is not a schedule.
+
+**Alternatives rejected:** A Railway cron service — a second deploy target with a duplicated
+environment and a container start per fire, for two jobs a day in a single-user app. Re-enabling
+`SOLID_QUEUE_IN_PUMA` — reintroduces the resident supervisor/dispatcher/worker stack that pushed the
+API to ~0.79 GB and was deliberately removed in RESOLVED-21. Keeping the schedule on the HTTP read
+path alone — it is invisible when it stops working, which is exactly how this went unnoticed for two
+months.
+
+**Tradeoff accepted:** The schedule lives and dies with the web process, so a task whose window
+opens while Puma is down waits for the next boot (the warmup tick is 30s, so a deploy doubles as a
+catch-up run). The target hour is resolved against the container's tzdata, so a stale tzdata image
+can shift the hour by one in a zone that has changed its rules — tolerable for a nudge notification
+and a nightly sweep.
+
+**Affects:** `api/app/services/maintenance_scheduler.rb`, `api/app/models/scheduled_task.rb`,
+`api/app/models/intake_control.rb`, `api/config/initializers/maintenance_scheduler.rb`,
+`api/config/recurring.yml`, `api/bin/run-maintenance`, the `scheduled_tasks` migration,
+`MAINTENANCE_*` in [`ENV_VARS.md`](ENV_VARS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md),
+[`TESTING.md`](TESTING.md). See also RESOLVED-21, RESOLVED-22.

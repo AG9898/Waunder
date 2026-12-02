@@ -67,6 +67,8 @@ Required production env is documented in [`ENV_VARS.md`](ENV_VARS.md). Key place
 | `WORKER_SERVICE_TOKEN` | `api` and `worker` |
 | `API_INTERNAL_URL` | `web`; `worker` only when trusted-submit automation should run (unset worker idles/exits) |
 | `ACTIVE_JOB_MAX_THREADS` | `api` (optional; default 1) |
+| `MAINTENANCE_SCHEDULER_ENABLED` | `api` (set to `true`; without it the daily jobs have no trigger) |
+| `MAINTENANCE_TIME_ZONE`, `MAINTENANCE_TICK_SECONDS`, `MAINTENANCE_HOUR_*` | `api` (optional; defaults America/Vancouver, 300s, 04:00 sweep / 08:00 digest) |
 
 Do not print Railway variable values into logs or chat. Use `railway variable list --kv`
 only when output is redirected to a temp file, and delete that file immediately after use.
@@ -105,8 +107,16 @@ extraction (`InboundEmailLlmExtractor`), and every resulting JobPost is enqueued
 not disable the Resend endpoint: signed events still return 200 and persist metadata with
 `intake_state=held`, but no body retrieval, parsing, or scoring runs. Resume queues held references.
 This keeps the rest of the app online and avoids webhook retries. Production should not set
-`SOLID_QUEUE_IN_PUMA`; Active Job runs with one bounded thread inside Puma, and Railway Serverless
-should be enabled for `api` and `web` so idle deployments can sleep.
+`SOLID_QUEUE_IN_PUMA`; Active Job runs with one bounded thread inside Puma.
+
+**Daily schedule:** `MAINTENANCE_SCHEDULER_ENABLED=true` on `api` is what makes
+`ExpireStaleJobPostsJob` (04:00) and `DailyDigestJob` (08:00) run at all — see RESOLVED-28. The
+schedule is a thread inside Puma, so **do not enable Railway Serverless/sleep on `api`**: a sleeping
+deployment is not ticking, and the digest would arrive whenever the owner next opened the app rather
+than in the morning. `web` can still sleep. Check the schedule with
+`railway ssh --service api 'bin/run-maintenance --status'`, and run it by hand with `--force` (which
+performs the jobs inline and consumes the day's remaining windows, so a forced run after 08:00 means
+no second digest push that day).
 
 ---
 

@@ -456,8 +456,8 @@ the original browser `Host` header.
    triage-rejected posts are auto-parked in `backlog` (kept, not surfaced in the Active feed), and
    only the top `JOB_INTAKE_DAILY_ACTIVE_LIMIT` eligible posts per day (default 30, by triage rank)
    stay `active` — the remainder auto-backlog. The owner works the Active feed; the Backlog bin
-   holds everything triage set aside. A maintenance sweep (`ExpireStaleJobPostsJob`, scheduled at
-   most once daily when the authenticated intake status is read) auto-backlogs `active` posts older than
+   holds everything triage set aside. A maintenance sweep (`ExpireStaleJobPostsJob`, driven once a
+   day by `MaintenanceScheduler` — see below) auto-backlogs `active` posts older than
    `JOB_INTAKE_STALE_AFTER_DAYS` (default 120) that the owner never actioned — "actioned" meaning
    the post has an `Application` or a `lifecycle_changed` `JobPostAuditEvent` (the audit row the
    API writes when the owner moves a post; inbound auto-backlogging writes no such row, so it never
@@ -466,8 +466,27 @@ the original browser `Host` header.
    only reads `active` rows and excludes anything already moved, so it is idempotent and safe to
    re-run. It also assigns a 30-day `expires_at` when the owner moves a post to `removed`, then
    hard-purges expired removed rows only when no Application exists; backlog rows are never purged.
-4. `DailyDigestJob` remains available for explicit execution, but low-cost production does not
-   keep a resident recurring scheduler. The on-screen ingestion history remains the primary view.
+4. `DailyDigestJob` builds the digest from already-scored posts and dispatches it as a web push.
+   The on-screen ingestion history remains the primary view; the push is a nudge, not the record.
+
+**Daily schedule (`MaintenanceScheduler`)**: production runs Active Job on a bounded in-process
+async adapter and does not start the Solid Queue supervisor, so `config/recurring.yml` is inert and
+nothing in it ever fires. The two daily jobs are driven instead by one thread inside Puma, started
+from `config/initializers/maintenance_scheduler.rb` when `MAINTENANCE_SCHEDULER_ENABLED` is `true`
+(set on the Railway `api` service). It wakes every `MAINTENANCE_TICK_SECONDS` (default 300) and
+enqueues each task on the first tick at or after its target hour, at most once per calendar day in
+`MAINTENANCE_TIME_ZONE` (default `America/Vancouver` — "8am" for a push notification means 8am where
+the phone is, and the old UTC schedule meant midnight there). Targets default to 04:00 for
+`ExpireStaleJobPostsJob` and 08:00 for `DailyDigestJob`, overridable per task with
+`MAINTENANCE_HOUR_<TASK_NAME>`.
+
+Due-ness is claimed under a row lock in the `scheduled_tasks` table, which is the single record of
+when each task last fired. `GET /api/intake` still calls `MaintenanceScheduler.run_due!` as a
+fallback for the window just after a Puma restart; because both triggers claim through the same
+row, a tick and a page load in the same window produce one run. A missed window is caught up by the
+next tick rather than replayed per missed day, so a process that comes up after a day of downtime
+runs each task once. `bin/run-maintenance` reports the schedule (`--status`) or runs it by hand
+(`--force`); it performs jobs inline, because an enqueued job would die with the one-off process.
 
 **Manual job import and exact-match comparison**:
 1. The authenticated owner uses the PWA's persistent **Import job** action to post a job-board

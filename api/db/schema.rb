@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_15_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gist"
   enable_extension "pg_catalog.plpgsql"
@@ -69,7 +69,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_15_100000) do
     t.datetime "updated_at", null: false
     t.index ["job_post_id"], name: "index_application_routes_on_job_post_id", unique: true
     t.check_constraint "route_confidence IS NULL OR route_confidence >= 0::numeric AND route_confidence <= 1::numeric", name: "application_routes_route_confidence_range"
-    t.check_constraint "route_type::text = ANY (ARRAY['company_careers'::character varying, 'greenhouse'::character varying, 'lever'::character varying, 'ashby'::character varying, 'workday'::character varying, 'linkedin_easy_apply'::character varying, 'indeed_apply'::character varying, 'glassdoor_apply'::character varying, 'unknown'::character varying]::text[])", name: "application_routes_route_type_check"
+    t.check_constraint "route_type::text = ANY (ARRAY['company_careers'::character varying::text, 'greenhouse'::character varying::text, 'lever'::character varying::text, 'ashby'::character varying::text, 'workday'::character varying::text, 'linkedin_easy_apply'::character varying::text, 'indeed_apply'::character varying::text, 'glassdoor_apply'::character varying::text, 'unknown'::character varying::text])", name: "application_routes_route_type_check"
   end
 
   create_table "applications", force: :cascade do |t|
@@ -90,8 +90,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_15_100000) do
     t.index ["last_status_change_at"], name: "index_applications_on_last_status_change_at"
     t.index ["pipeline_status"], name: "index_applications_on_pipeline_status"
     t.index ["status"], name: "index_applications_on_status"
-    t.check_constraint "pipeline_status::text = ANY (ARRAY['interested'::character varying, 'drafting'::character varying, 'applied'::character varying, 'interviewing'::character varying, 'offer'::character varying, 'rejected'::character varying, 'withdrawn'::character varying, 'archived'::character varying, 'needs_review'::character varying]::text[])", name: "applications_pipeline_status_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'approved'::character varying, 'submitted'::character varying, 'paused'::character varying, 'failed'::character varying]::text[])", name: "applications_status_check"
+    t.check_constraint "pipeline_status::text = ANY (ARRAY['interested'::character varying::text, 'drafting'::character varying::text, 'applied'::character varying::text, 'interviewing'::character varying::text, 'offer'::character varying::text, 'rejected'::character varying::text, 'withdrawn'::character varying::text, 'archived'::character varying::text, 'needs_review'::character varying::text])", name: "applications_pipeline_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'approved'::character varying::text, 'submitted'::character varying::text, 'paused'::character varying::text, 'failed'::character varying::text])", name: "applications_status_check"
   end
 
   create_table "audit_events", force: :cascade do |t|
@@ -110,7 +110,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_15_100000) do
     t.check_constraint "jsonb_typeof(logs) = 'array'::text", name: "audit_events_logs_json_array"
     t.check_constraint "jsonb_typeof(metadata) = 'object'::text", name: "audit_events_metadata_json_object"
     t.check_constraint "jsonb_typeof(screenshots) = 'array'::text", name: "audit_events_screenshots_json_array"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'approved'::character varying, 'submitted'::character varying, 'paused'::character varying, 'failed'::character varying]::text[])", name: "audit_events_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'approved'::character varying::text, 'submitted'::character varying::text, 'paused'::character varying::text, 'failed'::character varying::text])", name: "audit_events_status_check"
   end
 
   create_table "companies", force: :cascade do |t|
@@ -159,7 +159,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_15_100000) do
     t.index ["intake_state"], name: "index_inbound_emails_on_intake_state"
     t.index ["provider", "event_id"], name: "index_inbound_emails_on_provider_and_event_id", unique: true
     t.index ["provider_email_id"], name: "index_inbound_emails_on_provider_email_id"
-    t.check_constraint "intake_state::text = ANY (ARRAY['queued'::character varying, 'held'::character varying, 'processing'::character varying, 'processed'::character varying, 'failed'::character varying]::text[])", name: "inbound_emails_intake_state_values"
+    t.check_constraint "intake_state::text = ANY (ARRAY['queued'::character varying::text, 'held'::character varying::text, 'processing'::character varying::text, 'processed'::character varying::text, 'failed'::character varying::text])", name: "inbound_emails_intake_state_values"
     t.check_constraint "jsonb_typeof(raw_payload) = 'object'::text", name: "inbound_emails_raw_payload_json_object"
   end
 
@@ -193,7 +193,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_15_100000) do
     t.index ["identity_key"], name: "index_job_post_url_identities_on_identity_key"
     t.index ["job_post_id", "role", "original_url"], name: "index_job_post_url_identities_on_alias", unique: true
     t.index ["job_post_id"], name: "index_job_post_url_identities_on_job_post_id"
-    t.check_constraint "role::text = ANY (ARRAY['source'::character varying, 'posting'::character varying, 'application'::character varying]::text[])", name: "job_post_url_identities_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['source'::character varying::text, 'posting'::character varying::text, 'application'::character varying::text])", name: "job_post_url_identities_role_check"
     t.exclusion_constraint "identity_key WITH =, job_post_id WITH <>", using: :gist, name: "job_post_url_identities_one_owner"
   end
 
@@ -233,7 +233,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_15_100000) do
     t.index ["scoring_status"], name: "index_job_posts_on_scoring_status"
     t.index ["source_url"], name: "index_job_posts_on_source_url"
     t.index ["triage_status"], name: "index_job_posts_on_triage_status"
-    t.check_constraint "lifecycle_state::text = ANY (ARRAY['active'::character varying, 'backlog'::character varying, 'removed'::character varying]::text[])", name: "job_posts_lifecycle_state_values"
+    t.check_constraint "lifecycle_state::text = ANY (ARRAY['active'::character varying::text, 'backlog'::character varying::text, 'removed'::character varying::text])", name: "job_posts_lifecycle_state_values"
     t.check_constraint "match_score IS NULL OR match_score >= 0 AND match_score <= 100", name: "job_posts_match_score_range"
     t.check_constraint "triage_score IS NULL OR triage_score >= 0 AND triage_score <= 100", name: "job_posts_triage_score_range"
   end
@@ -294,6 +294,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_15_100000) do
     t.string "title", null: false
     t.datetime "updated_at", null: false
     t.index ["profile_id"], name: "index_resume_documents_on_profile_id"
+  end
+
+  create_table "scheduled_tasks", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "last_run_at"
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_scheduled_tasks_on_name", unique: true
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

@@ -1,0 +1,52 @@
+#!/usr/bin/env ruby
+# Run the daily maintenance schedule by hand.
+#
+#   bin/run-maintenance --status    report each task's window and last run
+#   bin/run-maintenance             run whatever is due right now, inline
+#   bin/run-maintenance --force     run both tasks regardless of the window
+#
+# Jobs run inline: the production queue adapter is in-process, so an enqueued
+# job would die with this process. --force records the run, so a forced pass
+# consumes today's window for the scheduler thread as well.
+
+require_relative "../config/environment"
+require "json"
+require "optparse"
+
+options = { force: false, status_only: false }
+
+OptionParser.new do |parser|
+  parser.banner = "Usage: bin/run-maintenance [--status] [--force]"
+  parser.on("--status", "Report schedule state without running anything") { options[:status_only] = true }
+  parser.on("--force", "Run every task, ignoring its window and last run") { options[:force] = true }
+end.parse!
+
+now = Time.current
+
+schedule = MaintenanceScheduler::TASKS.map do |task|
+  {
+    name: task.name,
+    job: task.job,
+    hour: MaintenanceScheduler.hour_for(task),
+    target_at: MaintenanceScheduler.target_at(task, now: now).iso8601,
+    last_run_at: ScheduledTask.last_run_at(task.name)&.iso8601,
+    window_open: MaintenanceScheduler.due?(task, now: now)
+  }
+end
+
+report = {
+  now: now.iso8601,
+  time_zone: MaintenanceScheduler.time_zone.name,
+  tick_seconds: MaintenanceScheduler.tick_seconds,
+  scheduler_enabled: MaintenanceScheduler.enabled?,
+  schedule: schedule
+}
+
+unless options[:status_only]
+  report[:fired] = MaintenanceScheduler.run_due!(now: now, force: options[:force], inline: true)
+  report[:schedule_after] = MaintenanceScheduler::TASKS.map do |task|
+    { name: task.name, last_run_at: ScheduledTask.last_run_at(task.name)&.iso8601 }
+  end
+end
+
+puts JSON.pretty_generate(report)

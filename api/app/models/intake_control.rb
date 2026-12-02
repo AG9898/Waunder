@@ -15,15 +15,19 @@ class IntakeControl < ApplicationRecord
     update!(enabled: true, resumed_at: Time.current)
   end
 
+  # Request-triggered fallback for the daily schedule.
+  #
+  # MaintenanceScheduler's thread is the primary trigger; this read-path hook
+  # stays because it costs one locked row read and covers the window where Puma
+  # has just restarted. Both go through the same ScheduledTask claim, so a tick
+  # and a page load in the same minute still produce one run -- which is why
+  # this no longer compares its own `last_maintenance_at` to decide. That column
+  # is now a human-readable record of the last time this path saw work.
   def schedule_maintenance_if_due!
-    due = with_lock do
-      next false if last_maintenance_at.present? && last_maintenance_at > MAINTENANCE_INTERVAL.ago
+    fired = MaintenanceScheduler.run_due!
+    return false if fired.empty?
 
-      update!(last_maintenance_at: Time.current)
-      true
-    end
-
-    ExpireStaleJobPostsJob.perform_later if due
-    due
+    update!(last_maintenance_at: Time.current)
+    true
   end
 end

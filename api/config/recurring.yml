@@ -9,15 +9,13 @@
 #     priority: 2
 #     schedule: at 5am every day
 
+# NOTE: production does NOT run the Solid Queue supervisor (the queue adapter is
+# the bounded in-process async one -- see config/environments/production.rb), so
+# nothing in production reads this file. The app's two daily jobs are driven by
+# MaintenanceScheduler instead; they are deliberately NOT listed here, because a
+# second trigger that does not share MaintenanceScheduler's ScheduledTask claim
+# would send the digest twice on any day Solid Queue were switched back on.
 production:
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12
-  daily_digest:
-    class: DailyDigestJob
-    queue: default
-    schedule: every day at 8am
-  expire_stale_job_posts:
-    class: ExpireStaleJobPostsJob
-    queue: default
-    schedule: every day at 4am

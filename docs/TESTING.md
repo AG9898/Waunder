@@ -135,6 +135,23 @@ Be honest about the current state — most of the suite is still to be written.
   runs the executable outside the parent's Bundler environment with gems visible only through
   `BUNDLE_PATH`, as in the Docker image, so requiring a pinned default gem such as `json` before
   `config/environment` fails the spec.
+- **api/** — `spec/support/container_gem_env.rb`: the shared helper behind the `spec/bin/*` smoke
+  specs (container-shaped `GEM_HOME`/`BUNDLE_PATH` symlink tree plus `run_container_executable`).
+  Not auto-required — `spec/bin` specs `require_relative` it.
+- **api/** — `spec/bin/run_maintenance_spec.rb`: subprocess smoke coverage for
+  `bin/run-maintenance --status`, asserting the reported task order and that a status read claims
+  no window (`ScheduledTask.count == 0`).
+- **api/** — `spec/services/maintenance_scheduler_spec.rb`: the daily schedule. Every example pins
+  the clock and passes `now:` explicitly, because the class is a statement about what time it is:
+  closed windows fire nothing, each task fires once per calendar day, a next-day window fires
+  again, downtime is caught up with one run rather than one per missed window, `force:` runs
+  outside the window (and consumes it only when it is at or past that window), `inline:` performs
+  instead of enqueuing, target hours resolve in `MAINTENANCE_TIME_ZONE` rather than UTC, and a
+  raising tick is logged without killing the thread. The UTC expectation is derived from
+  `utc_offset`, never hardcoded, so it does not pin a tzdata release.
+- **api/** — `spec/models/scheduled_task_spec.rb`: the claim primitive — first claim wins, a second
+  claim in the same window is refused, a later window claims again, the recorded timestamp is the
+  claim moment, and tasks are tracked independently with one row each.
 - **api/** — `spec/jobs/parse_inbound_email_job_spec.rb`: job spec wiring the inbound parse job
   to the parser service for both the known-sender and LLM-fallback paths.
 - **api/** — `spec/services/application_route_resolver_spec.rb`: deterministic route-type

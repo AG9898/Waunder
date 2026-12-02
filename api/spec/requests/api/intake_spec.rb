@@ -44,14 +44,35 @@ RSpec.describe "Api intake control", type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
+  # The read path is the fallback trigger for the daily schedule; the primary
+  # one is MaintenanceScheduler's thread. The clock is pinned because both share
+  # one claim per window, so "at most daily" is a statement about a wall clock.
   it "reports intake state and schedules maintenance at most daily" do
     sign_in!
 
-    expect { get "/api/intake" }.to have_enqueued_job(ExpireStaleJobPostsJob).once
-    expect(response).to have_http_status(:ok)
-    expect(JSON.parse(response.body).dig("intake", "enabled")).to be(true)
+    travel_to Time.utc(2026, 12, 2, 20, 0, 0) do
+      expect { get "/api/intake" }
+        .to have_enqueued_job(ExpireStaleJobPostsJob).once
+        .and have_enqueued_job(DailyDigestJob).once
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body).dig("intake", "enabled")).to be(true)
 
-    expect { get "/api/intake" }.not_to have_enqueued_job(ExpireStaleJobPostsJob)
+      expect { get "/api/intake" }.not_to have_enqueued_job(ExpireStaleJobPostsJob)
+      expect(IntakeControl.current.last_maintenance_at).to be_present
+    end
+  end
+
+  it "does not claim a window the schedule has not reached yet" do
+    sign_in!
+
+    # 09:00 UTC is the small hours in the owner's zone -- before the 04:00
+    # sweep, so the read serves the page and claims nothing.
+    travel_to Time.utc(2026, 12, 2, 9, 0, 0) do
+      expect { get "/api/intake" }.not_to have_enqueued_job
+
+      expect(response).to have_http_status(:ok)
+      expect(ScheduledTask.count).to eq(0)
+    end
   end
 
   it "pauses intake without deleting held references" do
