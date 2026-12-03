@@ -1676,3 +1676,41 @@ postings `deferred`/`filtered` (AGENTS.md 2026-09-08 saw the same thing break th
 `push_subscriptions` is empty, so even a populated digest would end in `WebPushDispatcher`'s skipped
 path. A green "digest ran" log line therefore proves the schedule, not delivery — check
 `scoring_status` counts and `push_subscriptions` before concluding the digest works.
+
+### 2026-12-03 — Apply-session routes: account walls decide the yield, not fit
+Across 45 newest un-applied postings (Glassdoor + LinkedIn), only 22 could be applied to without
+creating an account; 12 were hard walls and 6 had expired since intake. The walls are the binding
+constraint on an apply session, so triage must classify route AND sign-in requirement before any
+fill agent runs: Workday tenants, SAP SuccessFactors, iCIMS candidate logins, Avature (EA's "first
+time applicant" path ends in required password fields), `amazon.jobs`, Oracle/Taleo, Dayforce and
+bank portals all force an account, while Greenhouse, Lever, Ashby, SmartRecruiters, Workable,
+Recruitee, Indeed Apply and LinkedIn Easy Apply do not. One cheap read-only scout over ~18
+postings per run is far cheaper than one fill agent per job rediscovering the same block
+(~145k vs ~160k tokens each, with nothing to show for a blocked one). Full hazard list is now in
+the apply-session skill's `references/job-brief.md` (all three mirrored copies).
+
+### 2026-12-03 — Indeed's stored resume can be stale while claiming "Uploaded today"
+An Indeed Apply flow served a stored resume labelled "Uploaded today" whose text was the previous
+CV export; the agent caught it only by reading the review page's resume preview. The old job-brief
+instruction ("if its upload date matches the current CV, keep it") was therefore actively wrong and
+has been replaced with a read-the-preview check. Indeed also prefills FALSE screener answers for
+this owner (a "Yes" to living in Vancouver when he lives in Calgary, "2 years" of AI experience)
+and leaves stray single-word leftovers in free-text boxes from earlier applications ("Python",
+"React", "PostgreSQL"). Read every prefilled value, textareas included, before submitting.
+Separately: a visible reCAPTCHA checkbox above Submit is **per-posting**, not per-account — the
+same posting produced one on two separate attempts while other Indeed jobs the same hour submitted
+through an invisible widget. Indeed still holds only one in-progress application per account, so a
+parked form blocks the whole Indeed chain.
+
+### 2026-12-03 — Résumé figures should be cumulative so they cannot go stale into a false claim
+The BFR résumé entry still described the project's first 10 days and had drifted badly from
+production. It now quotes cumulative, rounded-down totals (22,000+ players, 340+ guilds, 1.7M+
+battles) and drops the two point-in-time numbers that can fall (requests per day, Discord member
+count), keeping the launch milestone beside the current total so growth still reads without naming
+a date. Source of truth is `My_Portfolio/src/data/resume.json` → `npm run publish:resume`
+(`export:cv` needs the dev server up: `PORT=3111 npm run dev`, then
+`CV_EXPORT_ORIGIN=http://localhost:3111 npm run export:cv`), and `sync:resume` needs
+`WAUNDER_BASE_URL` + `WAUNDER_APP_SECRET` in the environment. Live BFR counts come from the
+hosted Supabase REST API, which caps every response at 1000 rows no matter the `limit`, so any
+aggregate needs Range-header pagination — an unpaginated `sum()` silently under-reports (it gave
+146,945 battles instead of 1,716,889). The pooler's Postgres port did not answer from WSL.

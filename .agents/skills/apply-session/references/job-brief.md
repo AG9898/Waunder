@@ -36,7 +36,12 @@ submit button. The orchestrator gives you: the job JSON from `waunder-api.sh job
      `url` and navigate straight to it (usually Ashby/Greenhouse/Lever/Workday). If it is
      LinkedIn Easy Apply instead, work through the modal.
    - Glassdoor "Easy Apply" / "Apply" hands off to **Indeed Apply** (`smartapply.indeed.com`). The
-     Indeed account may already hold a CV; if its upload date matches the current CV, keep it.
+     Indeed account may already hold a CV. **Do not trust its upload date** — Indeed has shown a
+     stored resume labelled "Uploaded today" whose text was an older export. Verify by reading the
+     review page's resume preview text against the current CV, and replace it if they differ.
+   - Glassdoor's "Apply on employer site" button opens nothing here (popups are suppressed) and
+     exposes no href, so the employer's board has to be found independently: the company careers
+     page, or the public board APIs in step 3 plus `api.lever.co/v0/postings/<org>?mode=json`.
    - Cloudflare "Just a moment…" pages clear on their own: wait ~8 seconds.
    - If the posting says it is closed / no longer accepting applications: return `closed`.
 3. **Read the job description** from the live page or the ATS public API (Ashby:
@@ -73,6 +78,45 @@ submit button. The orchestrator gives you: the job JSON from `waunder-api.sh job
 8. **Park before submit.** Advance to the final review page (or leave a single-page form filled).
    Take a full-page screenshot to `.apply-session/<id>-<company-slug>.png` and view it to confirm
    it shows the filled form, not a spinner.
+
+## Known ATS hazards
+
+Learned from real sessions. Check for these rather than rediscovering them.
+
+- **Account walls are an immediate `blocked`.** Workday tenants (`*.myworkdayjobs.com`), SAP
+  SuccessFactors (`career*.successfactors.com`), iCIMS candidate logins, Avature portals
+  (including EA's "first time applicant" path, which ends in required password fields),
+  `amazon.jobs`, Oracle/Taleo, Dayforce, and most bank career portals. Never create an account,
+  never type a password, never start a "create a profile to apply" flow. Greenhouse, Lever, Ashby,
+  SmartRecruiters, Workable, BambooHR, Recruitee, Indeed Apply and LinkedIn Easy Apply do not need
+  one. A gate that merely collects an email as a form field is fine.
+- **Ashby autofill corrupts fields even when it reports success.** Seen: the name uppercased to
+  "ADEN GUO", the phone left empty, and the location left as a raw string that was never a
+  resolved autocomplete option. Prefer typing the fields; always confirm the location is a
+  selected option, not free text.
+- **Indeed prefills answers that are false.** Seen: "Yes" to living in Vancouver (the owner lives
+  in Calgary) and "2 years" of AI experience. It also leaves stray values in free-text boxes from
+  earlier applications — single words like "Python", "React", "PostgreSQL". Read every prefilled
+  value, including textareas, and correct it before submitting. A false statement is far worse
+  than a parked application.
+- **Indeed Apply holds one in-progress application per account**, so a parked Indeed form blocks
+  every other Indeed/Glassdoor Easy Apply job. Finish or exit one before starting the next.
+- **A visible reCAPTCHA checkbox above Submit is per-posting, not per-account.** Some Indeed
+  postings render one (hard-disabling Submit until it is ticked) while others carry only the
+  invisible widget and submit cleanly. Invisible widgets that pass on their own are fine;
+  a visible challenge always parks the job.
+- **Visa questions that bundle the US with Canada.** "Do you now or in the future require a visa
+  to work in the United States or Canada?" has a literally true answer of **Yes** for a Canadian
+  citizen, which can screen them out of a Canada-based role needing no sponsorship. Answer
+  truthfully, then state the clarification in any free-text field, and flag it. Never answer `No`
+  to a bundled question just because the role is Canadian. A question scoped to "the country you
+  currently reside in" or "this location" is not bundled.
+- **Many forms have nowhere to write.** Several Ashby and Recruitee forms this session had no
+  cover letter, no additional-information box and no free text at all, so anything not in a
+  structured field reaches the employer only through the attached resume. Do not hijack a narrow
+  question to say something else; record it under `flags` instead.
+- **A posting's scout-reported requirements can be wrong.** Live descriptions have contradicted
+  a triage pass on years of experience, seniority and even the job title. Re-read the live page.
 
 ## Return exactly this (and nothing else)
 
