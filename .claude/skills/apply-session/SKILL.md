@@ -28,9 +28,12 @@ use the Rails trusted-submit dispatcher or the `workers/` service (see RESOLVED-
    CV is missing or older than `../My_Portfolio/public/cv.pdf`, copy that file to it. If the answers
    file is missing, stop and ask the owner for their standing answers.
 2. `.claude/skills/apply-session/scripts/waunder-api.sh login`
-3. The browser must be a **headed, persistent-profile** Playwright MCP (the Claude Code Playwright
-   plugin is; the `--extension` MCP is not required). If a site shows a sign-in wall on first use,
-   ask the owner to log in inside that browser window — logins persist in the profile.
+3. Drive the **`playwright-apply`** MCP server defined in `.mcp.json` — not the `playwright`
+   plugin, not the `--extension` server. It is headed and pins its profile to
+   `$HOME/.waunder/apply-profile`, so sign-ins survive between sessions. The plugin's profile
+   directory is hash-keyed and has changed on every recent session, which silently discards them.
+   If a site shows a sign-in wall, ask the owner to log in inside that window and carry on in the
+   same tab; never sign in yourself.
 
 ## Loop
 
@@ -62,7 +65,8 @@ intake first) for every batch in that session.
 8. **Cleanup:** when the owner says the session is complete, first confirm no parked form is still
    awaiting a submit decision (resolve or note any that are), then run `waunder-api.sh cleanup`.
    It deletes everything in `.apply-session/` except `answers.local.json` and
-   `Aden_Guo_Resume.pdf`, plus all of `.playwright-mcp/`; the skipped list resets with it. Never
+   `Aden_Guo_Resume.pdf`, plus all of `.playwright-mcp/`; the skipped list resets with it. ATS
+   sign-ins are untouched — they live in the pinned browser profile outside the repo. Never
    run cleanup without the owner saying the session is done.
 
 ## Delegation (context preservation)
@@ -76,7 +80,10 @@ Browser snapshots are the main context cost, so the orchestrator never drives th
   work for jobs the owner may still decline wastes usage.
 - The subagent returns the JSON block defined in the brief. Keep only that; relay it to the owner.
 - If a subagent returns `blocked` for something the owner can fix, continue it with SendMessage
-  rather than starting a fresh agent, so it keeps its place in the form.
+  rather than starting a fresh agent, so it keeps its place in the form. A `blocked_reason` of
+  `signin_required: <vendor>` is exactly this case: ask the owner to sign in to that vendor in the
+  browser window, wait for them to confirm, then resume that same subagent. `needs_account:` is not
+  resumable — report it and move on.
 - If subagents are unavailable, follow the brief inline, saving every snapshot to a file.
 
 ## Files

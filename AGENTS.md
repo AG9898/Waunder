@@ -1714,3 +1714,20 @@ a date. Source of truth is `My_Portfolio/src/data/resume.json` → `npm run publ
 hosted Supabase REST API, which caps every response at 1000 rows no matter the `limit`, so any
 aggregate needs Range-header pagination — an unpaginated `sum()` silently under-reports (it gave
 146,945 battles instead of 1,716,889). The pooler's Postgres port did not answer from WSL.
+
+### 2026-12-07 — Playwright MCP profile dirs are hash-keyed, so ATS sign-ins never survived
+The apply-session skill has always required a "persistent-profile" Playwright MCP, but the plugin
+server's profile lives in `~/.cache/ms-playwright-mcp/mcp-chrome-<hash>/` and the hash changed on
+every recent session (Dec 2 → `ef3ada2`, Dec 3 → `18a7dc1`, Dec 7 → `a1cc237`), so a login the owner
+completed was written to a directory nothing opened again. The new `playwright-apply` server in
+`.mcp.json` pins `--user-data-dir ${HOME}/.waunder/apply-profile` (0700, `--browser chrome` so the
+profile stays loadable); the `.claude` SKILL.md now names that server, while the Codex copies keep
+their `--extension` setup, which already persists because it drives the owner's real Chrome.
+`waunder-api.sh cleanup` only touches `.apply-session/` and `.playwright-mcp/`, so sign-ins are safe
+— a comment in the script now says never to add the profile. Account walls split into
+`needs_account: <vendor>` (still `blocked`, never create one) and `signin_required: <vendor>`
+(resumable: the owner signs in, then the same subagent continues via SendMessage); bank portals stay
+blocked either way. Deliberately NOT Camoufox: two back-to-back launches with identical options
+re-rolled `screen.width/height` (2560×1440 → 1920×1080), `webGl:vendor` (nouveau → NVIDIA), and the
+webcam/speaker labels, so a stored session returning on "new hardware" reads as account sharing —
+Chromium reports the real machine identically every launch, which is what a logged-in session wants.

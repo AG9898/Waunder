@@ -105,6 +105,9 @@ case "${1:-}" in
     log skipped "$2"; echo "job $2 skipped locally"
     ;;
   cleanup)
+    # Deletes session scratch only. NEVER add the browser profile
+    # ($HOME/.waunder/apply-profile): it holds the owner's ATS sign-ins, which are
+    # the whole reason account-walled postings are reachable at all.
     find "$SESSION_DIR" -mindepth 1 -maxdepth 1 \
       ! -name answers.local.json ! -name Aden_Guo_Resume.pdf -exec rm -rf {} +
     rm -rf "$ROOT/.playwright-mcp"

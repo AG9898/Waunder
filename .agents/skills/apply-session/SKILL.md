@@ -31,8 +31,10 @@ use the Rails trusted-submit dispatcher or the `workers/` service (see RESOLVED-
 3. The browser must be a **headed Playwright MCP with persisted logins**. Codex's configured
    `playwright` server runs with `--extension`, which drives the owner's own Chrome through the
    Playwright MCP Bridge extension (install it if the first call fails). If a site shows a sign-in
-   wall, ask the owner to log in in that browser. File uploads must come from inside the repo, so
-   keep the CV and cover letters under `.apply-session/`.
+   wall, ask the owner to log in in that browser and carry on in the same tab; never sign in
+   yourself. Because this is the owner's own Chrome profile, those logins persist between sessions.
+   File uploads must come from inside the repo, so keep the CV and cover letters under
+   `.apply-session/`.
 
 ## Loop
 
@@ -67,7 +69,8 @@ intake first) for every batch in that session.
 8. **Cleanup:** when the owner says the session is complete, first confirm no parked form is still
    awaiting a submit decision (resolve or note any that are), then run `waunder-api.sh cleanup`.
    It deletes everything in `.apply-session/` except `answers.local.json` and
-   `Aden_Guo_Resume.pdf`, plus all of `.playwright-mcp/`; the skipped list resets with it. Never
+   `Aden_Guo_Resume.pdf`, plus all of `.playwright-mcp/`; the skipped list resets with it. ATS
+   sign-ins are untouched — they live in the owner's own Chrome profile, outside the repo. Never
    run cleanup without the owner saying the session is done.
 
 ## Delegation (context preservation)
@@ -82,7 +85,10 @@ when subagents are available.
   work for jobs the owner may still decline wastes usage.
 - Keep only the worker's returned JSON block and relay it to the owner.
 - If a worker returns `blocked` for something the owner can fix, send the follow-up to that same
-  worker rather than starting a new one, so it keeps its place in the form.
+  worker rather than starting a new one, so it keeps its place in the form. A `blocked_reason` of
+  `signin_required: <vendor>` is exactly this case: ask the owner to sign in to that vendor in the
+  browser window, wait for them to confirm, then resume that same worker. `needs_account:` is not
+  resumable — report it and move on.
 - Without subagents, follow the brief inline and save every snapshot to a file (`filename` under
   `.playwright-mcp/`), searching it with `grep`/`rg` instead of reading pages in full.
 

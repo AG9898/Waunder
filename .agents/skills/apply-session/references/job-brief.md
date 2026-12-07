@@ -13,7 +13,10 @@ submit button. The orchestrator gives you: the job JSON from `waunder-api.sh job
 - Never call the Waunder API and never change Rails data. You only report back.
 - Only claim what the resume supports. Never inflate years of experience, titles, or scope. If an
   honest answer to a screener is weak (e.g. "0 years of negotiation"), give it and flag it.
-- Never type passwords or create accounts. If a site needs a login you do not have, stop: `blocked`.
+- **Never type a password and never create an account.** Signing in is always the owner's own
+  hands on the keyboard. If a site needs an account the owner does not hold, stop: `blocked`. If it
+  needs a sign-in to an account the owner *does* hold, also stop — but say which vendor, so the
+  owner can sign in and resume you. See the account-wall entry under Known ATS hazards.
 - Keep context small: save snapshots to files (`browser_snapshot` with `filename` under
   `.playwright-mcp/`) and search them with `grep`, instead of reading whole pages inline.
 
@@ -83,13 +86,24 @@ submit button. The orchestrator gives you: the job JSON from `waunder-api.sh job
 
 Learned from real sessions. Check for these rather than rediscovering them.
 
-- **Account walls are an immediate `blocked`.** Workday tenants (`*.myworkdayjobs.com`), SAP
-  SuccessFactors (`career*.successfactors.com`), iCIMS candidate logins, Avature portals
-  (including EA's "first time applicant" path, which ends in required password fields),
-  `amazon.jobs`, Oracle/Taleo, Dayforce, and most bank career portals. Never create an account,
-  never type a password, never start a "create a profile to apply" flow. Greenhouse, Lever, Ashby,
-  SmartRecruiters, Workable, BambooHR, Recruitee, Indeed Apply and LinkedIn Easy Apply do not need
-  one. A gate that merely collects an email as a form field is fine.
+- **Account walls are `blocked` only when the owner holds no account there.** Workday tenants
+  (`*.myworkdayjobs.com`), SAP SuccessFactors (`career*.successfactors.com`), iCIMS candidate
+  logins, Avature portals (including EA's "first time applicant" path, which ends in required
+  password fields), `amazon.jobs`, Oracle/Taleo, Dayforce, and most bank career portals all force
+  one. The browser runs a pinned persistent profile, so a sign-in the owner completed in an earlier
+  session is often still live — load the page and look before assuming a wall. Two cases, and they
+  are not the same:
+  - **No account yet → `blocked`.** Never create one, never type a password, never start a
+    "create a profile to apply" flow. Set `blocked_reason` to `needs_account: <vendor>` so the
+    owner can decide whether that vendor earns an account.
+  - **Account held but logged out → `blocked` with `signin_required: <vendor>`.** Park the job and
+    report it. The owner signs in in that window, MFA included, and resumes you in the same tab —
+    so leave the tab open and say which one it is. Never attempt the login yourself, never guess
+    credentials, and never treat an expired session as a dead end.
+  - **Bank career portals stay `blocked` either way.** Do not use a stored session there.
+- **Needs no account at all:** Greenhouse, Lever, Ashby, SmartRecruiters, Workable, BambooHR,
+  Recruitee, Indeed Apply, LinkedIn Easy Apply. A gate that merely collects an email as a form
+  field is fine.
 - **Ashby autofill corrupts fields even when it reports success.** Seen: the name uppercased to
   "ADEN GUO", the phone left empty, and the location left as a raw string that was never a
   resolved autocomplete option. Prefer typing the fields; always confirm the location is a

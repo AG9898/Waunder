@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "playwright-apply": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "@playwright/mcp@latest",
+        "--browser",
+        "chrome",
+        "--user-data-dir",
+        "${HOME}/.waunder/apply-profile",
+        "--caps",
+        "vision,pdf"
+      ],
+      "env": {}
+    }
+  }
+}
