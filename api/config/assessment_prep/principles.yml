@@ -1,0 +1,106 @@
+# The 16 leadership principles the assessment-prep banks are keyed against, in
+# short paraphrase. `coaching` is what the results screen shows for a principle
+# the owner scored lowest on: what that principle looks like in an answer.
+version: 1
+principles:
+  - key: customer_obsession
+    name: Customer Obsession
+    summary: Start from the customer and work backwards; earn and keep their trust.
+    coaching: >-
+      Before choosing, ask who the end customer is and what they experience if you pick each option.
+      Prefer the response that protects or improves that experience, even when it costs the team time
+      or makes an internal stakeholder unhappy.
+  - key: ownership
+    name: Ownership
+    summary: Act on behalf of the whole company and the long term, never "that's not my job".
+    coaching: >-
+      Favour responses where you take the problem end to end, including the parts outside your
+      code, and follow through until it is closed. Penalise options that hand off, wait for someone else,
+      or trade long-term health for a short-term win.
+  - key: invent_simplify
+    name: Invent and Simplify
+    summary: Expect and require innovation, and find ways to simplify.
+    coaching: >-
+      Look for the option that removes a step, a dependency or a class of problem rather than adding
+      process. Reusing what exists is often the inventive answer; a rewrite rarely is.
+  - key: are_right
+    name: Are Right, A Lot
+    summary: Strong judgment and good instincts, while seeking out diverse perspectives.
+    coaching: >-
+      Good judgment means checking your instinct against data and other people's views. Prefer responses
+      that test an assumption cheaply before committing, and that invite the person who might disagree.
+  - key: learn_curious
+    name: Learn and Be Curious
+    summary: Never done learning; explore new possibilities.
+    coaching: >-
+      When something is unfamiliar, the strong answer is to learn it quickly (read the code or doc,
+      ask a focused question) rather than avoid it or wait to be taught.
+  - key: hire_develop
+    name: Hire and Develop the Best
+    summary: Raise the bar with every hire and take coaching others seriously.
+    coaching: >-
+      When someone you guide is stuck, help them get unstuck while they keep ownership: give them
+      a question or a pointer, not the answer, and give feedback that is specific and timely.
+  - key: highest_standards
+    name: Insist on the Highest Standards
+    summary: Continually raise the bar; don't let defects travel downstream.
+    coaching: >-
+      Don't wave through known defects, flaky tests or missing tests to hit a date. The high-bar answer
+      fixes the root cause, or makes the risk explicit and tracked, while still being pragmatic about
+      polish that no customer will notice.
+  - key: think_big
+    name: Think Big
+    summary: Create and communicate a bold direction that inspires results.
+    coaching: >-
+      When the problem recurs, prefer the answer that fixes it for everyone (a mechanism, a shared
+      library, an alarm) over a one-off patch, as long as it doesn't block the urgent fix.
+  - key: bias_for_action
+    name: Bias for Action
+    summary: Speed matters; many decisions are reversible and don't need extensive study.
+    coaching: >-
+      Separate one-way doors from two-way doors. On reversible decisions, act with good-enough data
+      and adjust; waiting for permission or perfect information is the weak answer. On irreversible ones,
+      slow down.
+  - key: frugality
+    name: Frugality
+    summary: Accomplish more with less; constraints breed resourcefulness.
+    coaching: >-
+      Prefer the response that solves the problem with the resources already there. Treat a cost spike
+      as a bug to investigate, not something to absorb, and don't add headcount, hardware or vendors by default.
+  - key: earn_trust
+    name: Earn Trust
+    summary: Listen attentively, speak candidly, admit mistakes, treat others respectfully.
+    coaching: >-
+      Raise your own mistakes immediately and plainly, with what you are doing about them. Be transparent
+      about bad news and give credit to others. Responses that hide, spin or blame lose trust.
+  - key: dive_deep
+    name: Dive Deep
+    summary: Stay connected to the details; audit frequently; be skeptical when metrics and anecdote differ.
+    coaching: >-
+      Read the exhibit before choosing. The strong answer is the one supported by the logs or metrics
+      in front of you, not the most plausible-sounding story. When a metric and a customer report disagree,
+      investigate rather than trust the dashboard.
+  - key: backbone
+    name: Have Backbone; Disagree and Commit
+    summary: Respectfully challenge decisions you disagree with, then commit fully once decided.
+    coaching: >-
+      Voice a concern with data, to the right person, before the decision is made. Once it is made,
+      commit fully: no silent compliance beforehand, and no relitigating or half-hearted execution afterwards.
+  - key: deliver_results
+    name: Deliver Results
+    summary: Focus on the key inputs and deliver them with the right quality and on time.
+    coaching: >-
+      When the plan slips, cut scope deliberately, flag the risk early and still ship what matters
+      most. Don't silently miss a date or quietly lower the bar.
+  - key: best_employer
+    name: Strive to be Earth's Best Employer
+    summary: Work to create a safer, more productive, more empathetic place to work.
+    coaching: >-
+      Responses that protect a teammate's wellbeing (sustainable on-call, a blameless post-mortem,
+      including the quiet person) beat ones that get the task done by burning someone out.
+  - key: broad_responsibility
+    name: Success and Scale Bring Broad Responsibility
+    summary: Be humble and thoughtful about the secondary effects of our actions.
+    coaching: >-
+      Treat privacy, security and wider impact as part of the work. Escalate a data-handling concern
+      even when it slows a launch, and think about who else your change touches.

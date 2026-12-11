@@ -30,6 +30,9 @@ const SCREENS: ReadonlyArray<{ path: string; rootClass: string; go: string }> = 
   { path: "/applications", rootClass: "applications", go: "ApplicationsView" },
   { path: "/applications/7", rootClass: "draft-review", go: "DraftReview" },
   { path: "/profile", rootClass: "profile", go: "ProfileView" },
+  // Added after the Go migration; no Go screen to read the class from.
+  { path: "/prep", rootClass: "prep", go: "(none)" },
+  { path: "/prep/3", rootClass: "prep", go: "(none)" },
 ];
 
 function renderAt(path: string) {
@@ -43,7 +46,7 @@ function renderAt(path: string) {
 }
 
 describe("route table", () => {
-  it("declares exactly the nine go-app paths plus a catch-all", () => {
+  it("declares the nine go-app paths, the prep pair, and a catch-all", () => {
     expect(routes.map((route) => route.path)).toEqual([
       "/",
       "/login",
@@ -54,6 +57,8 @@ describe("route table", () => {
       "/applications",
       "/applications/:id",
       "/profile",
+      "/prep",
+      "/prep/:id",
       "*",
     ]);
   });

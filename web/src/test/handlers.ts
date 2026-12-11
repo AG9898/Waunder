@@ -42,6 +42,8 @@ import type {
   OutreachDraft,
   PageMeta,
   PostingLookup,
+  PrepAttempt,
+  PrepOverview,
   Profile,
   SubmitResult,
 } from "../api/schemas";
@@ -49,6 +51,90 @@ import type {
 /* -------------------------------------------------------------------------- */
 /* Fixtures                                                                    */
 /* -------------------------------------------------------------------------- */
+
+/* -------------------------------------------------------------------------- */
+/* Assessment prep                                                             */
+/* -------------------------------------------------------------------------- */
+
+export const prepOverview: PrepOverview = {
+  coding: {
+    title: "Coding Challenge",
+    summary: "Two problems in 100 minutes.",
+    plan: ["Take the demo test."],
+    topics: [{ name: "Hash maps", priority: "high", note: "Counting." }],
+    resources: [
+      { title: "NeetCode", url: "https://neetcode.io/practice", kind: "Practice list", why: "Patterns." },
+    ],
+  },
+  sections: [
+    { kind: "work_simulation", title: "Work Simulation", summary: "A simulated workday." },
+    { kind: "work_style", title: "Work Style Surveys", summary: "Two questionnaires." },
+  ],
+  attempts: [],
+};
+
+/** An in-progress simulation attempt: two items, no keys (Rails withholds them). */
+export const prepSimulationAttempt: PrepAttempt = {
+  id: 3,
+  kind: "work_simulation",
+  status: "in_progress",
+  score: null,
+  verdict: "",
+  band: "",
+  item_count: 2,
+  answered_count: 0,
+  started_at: "2026-12-11T10:00:00Z",
+  completed_at: "",
+  duration_seconds: null,
+  title: "Work Simulation",
+  time_limit_seconds: 2700,
+  deadline_at: "2099-01-01T00:00:00Z",
+  responses: {},
+  intro: "You are a new SDE.",
+  items: [
+    {
+      id: "sim-001",
+      type: "choice",
+      channel: "dashboard",
+      from: "Paging system",
+      subject: "Latency alarm",
+      context: "p99 latency doubled.",
+      exhibit: "p99 1200ms",
+      prompt: "What is the most likely cause?",
+      options: [
+        { id: "a", text: "The cache was disabled" },
+        { id: "b", text: "Solar flares" },
+      ],
+      section: "",
+      section_title: "",
+      section_intro: "",
+      text: "",
+      left: "",
+      right: "",
+    },
+    {
+      id: "sim-002",
+      type: "rank",
+      channel: "meeting",
+      from: "Dana",
+      subject: "Planning",
+      context: "Order these.",
+      exhibit: "",
+      prompt: "Rank these.",
+      options: [
+        { id: "a", text: "Mitigate" },
+        { id: "b", text: "Write the doc" },
+      ],
+      section: "",
+      section_title: "",
+      section_intro: "",
+      text: "",
+      left: "",
+      right: "",
+    },
+  ],
+  result: null,
+};
 
 const intake: IntakeStatus = {
   enabled: true,
@@ -335,6 +421,16 @@ export function apiHandlers(): HttpHandler[] {
     // Session — both writes answer 204 with no body.
     http.post("/api/session", () => new HttpResponse(null, { status: 204 })),
     http.delete("/api/session", () => new HttpResponse(null, { status: 204 })),
+
+    // Assessment prep
+    http.get("/api/prep", () => HttpResponse.json({ prep: prepOverview })),
+    http.post("/api/prep/attempts", () =>
+      HttpResponse.json({ attempt: prepSimulationAttempt }, { status: 201 }),
+    ),
+    http.get("/api/prep/attempts/:id", () => HttpResponse.json({ attempt: prepSimulationAttempt })),
+    http.patch("/api/prep/attempts/:id", () =>
+      HttpResponse.json({ attempt: { ...prepSimulationAttempt, items: undefined } }),
+    ),
 
     // Intake
     http.get("/api/intake", () => HttpResponse.json({ intake })),

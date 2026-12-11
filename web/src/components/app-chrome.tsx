@@ -29,7 +29,7 @@
  */
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
-import { BriefcaseBusiness, ClipboardList, Inbox, Plus, UserRound } from "lucide-react";
+import { BriefcaseBusiness, ClipboardList, GraduationCap, Inbox, Plus, UserRound } from "lucide-react";
 import { Link, useLocation } from "react-router";
 
 import {
@@ -46,11 +46,12 @@ import { UpdateBanner } from "./update-banner";
 /** Shown when the layout choice was applied but could not be persisted. */
 const STORAGE_ERROR = "Layout changed. This browser could not save the preference.";
 
-/** The four sections, in `chrome.go`'s order, with labels, paths, and mobile icons. */
+/** The sections, in `chrome.go`'s order plus Prep, with labels, paths, and mobile icons. */
 const NAV_TABS = [
   { tab: "digest", href: "/", label: "Intake", Icon: Inbox },
   { tab: "jobs", href: "/jobs", label: "Jobs", Icon: BriefcaseBusiness },
   { tab: "applications", href: "/applications", label: "Applications", Icon: ClipboardList },
+  { tab: "prep", href: "/prep", label: "Prep", Icon: GraduationCap },
   { tab: "profile", href: "/profile", label: "Profile", Icon: UserRound },
 ] as const;
 
@@ -72,6 +73,8 @@ function activeTab(pathname: string): NavTab | null {
       return "jobs";
     case "applications":
       return "applications";
+    case "prep":
+      return "prep";
     case "profile":
       return "profile";
     default:

@@ -364,7 +364,17 @@ describe("endpoint functions", () => {
     // `createContact` likewise: Rails has always served
     // `POST /api/job_posts/:id/contact_candidates`, but the Go contacts screen only listed. It
     // arrives with the contacts port (`FE-21`), whose `contacts.test.tsx` asserts the body sent.
-    const added = ["logout", "createContact"];
+    // The assessment-prep endpoints arrived after the migration; `prep.test.tsx` covers them.
+    const added = [
+      "logout",
+      "createContact",
+      "fetchPrep",
+      "startPrepAttempt",
+      "fetchPrepAttempt",
+      "savePrepResponses",
+      "submitPrepAttempt",
+      "fetchPrepReport",
+    ];
 
     const exported = Object.entries(endpoints)
       .filter(([, value]) => typeof value === "function")

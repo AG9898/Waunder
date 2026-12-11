@@ -1,0 +1,11 @@
+version: 1
+sections:
+  - { id: sde, title: "SDE", intro: "Pick one.", item_count: 4 }
+  - { id: general, title: "General", intro: "Pick one.", item_count: 2 }
+items:
+  - { id: p1, section: sde, type: pair, a: "Aligned A", b: "Other B", aligned: a, principles: [bias_for_action], consistency_group: speed, note: "n", takeaway: "t" }
+  - { id: l1, section: sde, type: likert, text: "I wait for certainty.", direction: negative, principles: [bias_for_action], consistency_group: speed, impression: false, note: "n", takeaway: "t" }
+  - { id: imp, section: sde, type: likert, text: "I have never shipped a bug.", direction: positive, principles: [earn_trust], impression: true, note: "n", takeaway: "t" }
+  - { id: fill, section: sde, type: pair, a: "Writing", b: "Talking", aligned: none, principles: [earn_trust], note: "n", takeaway: "t" }
+  - { id: g1, section: general, type: likert, text: "I admit mistakes.", direction: positive, principles: [earn_trust], impression: false, note: "n", takeaway: "t" }
+  - { id: g2, section: general, type: pair, a: "Keep the peace", b: "Raise concerns", aligned: b, principles: [backbone], note: "n", takeaway: "t" }

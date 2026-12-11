@@ -108,6 +108,13 @@ a pipeline the owner paused and spend LLM budget on the held backlog), and both 
 rendered from the literal values Rails sent rather than converted to the browser's timezone, so
 a batch's date header cannot disagree with the day `IngestionBatchBuilder` grouped on.
 
+The assessment-prep screens (`web/src/components/prep/`, routes `/prep` and `/prep/:id`, a
+fifth "Prep" nav tab) render a three-step page: coding resources (external links only), then
+the work simulation and the work-style surveys. The runner shows one item at a time with no
+going back, autosaves with `PATCH` on each step, counts down from Rails' `deadline_at` for the
+timed simulation and submits on zero, and never retries a write. Everything it judges with
+(keys, scoring, coaching) comes back from Rails only after submit.
+
 The web client's job detail (`web/src/components/job-detail/`) is
 `GET /api/job_posts/:id` plus a `GET /api/job_posts/:id/cover_letter_draft`, with five explicit
 writes and no Rails change. Opening a posting is a read: nothing on the screen creates an
@@ -401,6 +408,13 @@ the original browser `Host` header.
   notification dispatch (web push), bounded in-process Active Job execution, and worker dispatch.
 - Encrypts sensitive resume/profile fields with Active Record Encryption — never plaintext.
 - Owns the database schema; all changes go through Rails migrations.
+- Owns the owner-only **assessment prep** section (`GET /api/prep`, `/api/prep/attempts`):
+  question banks and answer keys in `config/assessment_prep/*.yml`, deterministic sampling and
+  harsh scoring in `app/services/assessment_prep/`, and every attempt stored in `prep_attempts`
+  with a frozen review snapshot. An in-progress attempt never exposes keys, rationales or
+  principle tags; a submitted one is immutable (409 on resubmit). The review is also served as
+  Markdown (`GET /api/prep/attempts/:id/report`, `bin/prep-report`) so an agent can go over it.
+  No LLM is involved; scoring is deterministic against the stored keys.
 
 ### worker (Node + Playwright)
 - Executes **only** approved, structured submit tasks handed off by Rails.

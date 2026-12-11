@@ -39,6 +39,10 @@ import {
   ManualJobResultSchema,
   OutreachDraftEnvelopeSchema,
   PostingLookupEnvelopeSchema,
+  PrepAttemptEnvelopeSchema,
+  PrepAttemptSummaryEnvelopeSchema,
+  PrepOverviewEnvelopeSchema,
+  PrepReportEnvelopeSchema,
   ProfileEnvelopeSchema,
   SubmitResultSchema,
   VapidPublicKeyEnvelopeSchema,
@@ -63,6 +67,9 @@ import type {
   ManualJobResult,
   OutreachDraft,
   PostingLookup,
+  PrepAttempt,
+  PrepAttemptSummary,
+  PrepOverview,
   Profile,
   ProfileEdit,
   PushSubscription,
@@ -603,4 +610,75 @@ function segment(id: number): string {
     throw new TypeError(`api path id must be an integer, got ${JSON.stringify(id)}`);
   }
   return String(id);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Assessment prep                                                             */
+/* -------------------------------------------------------------------------- */
+
+/** `GET /api/prep` — coding resources, the two practice sections, and attempt history. */
+export async function fetchPrep(options: ApiRequestOptions = {}): Promise<PrepOverview> {
+  const { prep } = await apiGet("/api/prep", PrepOverviewEnvelopeSchema, options);
+  return prep;
+}
+
+/** `POST /api/prep/attempts` — start a practice run; items arrive without answer keys. */
+export async function startPrepAttempt(
+  kind: string,
+  options: ApiRequestOptions = {},
+): Promise<PrepAttempt> {
+  const { attempt } = await apiSend("POST", "/api/prep/attempts", PrepAttemptEnvelopeSchema, {
+    ...options,
+    json: { attempt: { kind } },
+  });
+  return attempt;
+}
+
+/** `GET /api/prep/attempts/:id` — resume an attempt, or its frozen review once submitted. */
+export async function fetchPrepAttempt(
+  id: number,
+  options: ApiRequestOptions = {},
+): Promise<PrepAttempt> {
+  const { attempt } = await apiGet(`/api/prep/attempts/${id}`, PrepAttemptEnvelopeSchema, options);
+  return attempt;
+}
+
+/** `PATCH /api/prep/attempts/:id` — autosave the answers given so far. */
+export async function savePrepResponses(
+  id: number,
+  responses: Record<string, unknown>,
+  options: ApiRequestOptions = {},
+): Promise<PrepAttemptSummary> {
+  const { attempt } = await apiSend(
+    "PATCH",
+    `/api/prep/attempts/${id}`,
+    PrepAttemptSummaryEnvelopeSchema,
+    { ...options, json: { attempt: { responses } } },
+  );
+  return attempt;
+}
+
+/** `POST /api/prep/attempts/:id/submit` — score the attempt; Rails returns the review. */
+export async function submitPrepAttempt(
+  id: number,
+  responses: Record<string, unknown>,
+  options: ApiRequestOptions = {},
+): Promise<PrepAttempt> {
+  const { attempt } = await apiSend(
+    "POST",
+    `/api/prep/attempts/${id}/submit`,
+    PrepAttemptEnvelopeSchema,
+    { ...options, json: { attempt: { responses } } },
+  );
+  return attempt;
+}
+
+/** `GET /api/prep/attempts/:id/report` — the review as Markdown, for pasting to an agent. */
+export async function fetchPrepReport(id: number, options: ApiRequestOptions = {}): Promise<string> {
+  const { report } = await apiGet(
+    `/api/prep/attempts/${id}/report`,
+    PrepReportEnvelopeSchema,
+    options,
+  );
+  return report;
 }

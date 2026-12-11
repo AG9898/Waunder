@@ -36,6 +36,12 @@ Rails.application.routes.draw do
       patch :status, on: :member
       post :submit, on: :member
     end
+    # Owner-only assessment prep (work simulation + work-style survey practice).
+    get "prep", to: "prep#show"
+    resources :prep_attempts, path: "prep/attempts", only: %i[create show update] do
+      post :submit, on: :member
+      get :report, on: :member
+    end
     resources :worker_tasks, only: %i[index] do
       post :report, on: :member
     end

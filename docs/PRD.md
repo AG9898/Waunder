@@ -93,6 +93,15 @@ Phase 1 delivers the full plan scenario: forward a job-alert email → Resend in
 - **Resume upload and structured profile** capture, with sensitive fields stored encrypted.
 - **Installable PWA shell**: manifest, app icon, full-screen standalone display, and an offline-tolerant app shell (custom service worker built by `vite-plugin-pwa`), plus the notification permission / install-guide flow.
 
+### Owner tools
+
+- **Assessment prep** (`/prep`): a three-step practice page for an employer online assessment
+  (currently Amazon's SDE OA). Step 1 lists coding practice resources and patterns. Steps 2 and 3
+  are scored practice runs of the work simulation and the work-style surveys, drawn from
+  versioned question banks with per-attempt variation, scored deliberately harshly against the
+  leadership principles, with keys hidden until submit and a stored per-item review (why, and
+  what to do next time) that an agent can read later.
+
 ### Phase 2 — Later
 
 - Browser-assisted metadata capture from explicitly supported sources, beyond the deterministic

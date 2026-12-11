@@ -56,6 +56,20 @@ Be honest about the current state — most of the suite is still to be written.
   (`database: "connected"`).
 - **api/** — `spec/requests/api/auth_spec.rb`: request specs for `POST /api/session`,
   protected endpoint gating, health bypass, and the worker bearer guard.
+- **api/** — `spec/requests/api/prep_spec.rb`: request specs for the assessment-prep endpoints:
+  auth gating, the overview, starting an attempt with no answer field anywhere in the payload,
+  autosave normalization, a single submit returning the frozen review (409 on a second submit
+  or save), and the Markdown report. Runs against the fixture bank in
+  `spec/fixtures/assessment_prep/`.
+- **api/** — `spec/services/assessment_prep/{simulation_scorer,style_scorer,responses}_spec.rb`:
+  exact scoring arithmetic on the fixture bank (harsh partial credit, inverted-judgment and
+  faking-good flags, consistency contradictions, overtime band drop, A/B swap handling) and
+  response normalization. `bank_spec.rb` validates the REAL banks in `config/assessment_prep/`
+  (shapes, keys, quotas, consistency groups) and drives sample → present → score → report over
+  25 seeds per kind, asserting no answer field is ever presented.
+- **web/** — `src/components/prep/prep.test.tsx`: the overview, starting an attempt, the
+  forward-only runner (autosave PATCH, rank default order submitted, no keys before submit), and
+  the review (verdict, flags, coaching, per-item key vs. answer, Markdown copy).
 - **api/** — `spec/requests/api/applications_spec.rb`: request specs for `POST
   /api/applications/:id/submit`, covering the approved clean-payload dispatch path, audit-event
   recording, approval-required refusal, unsupported ATS refusal, unsafe-payload refusal, and 401

@@ -88,6 +88,13 @@ export const queryKeys = {
 
   profile: () => [ROOT, "profile"] as const,
 
+  prep: {
+    /** The overview (resources + attempt history) and every attempt. */
+    root: () => [ROOT, "prep"] as const,
+    overview: () => [ROOT, "prep", "overview"] as const,
+    attempt: (id: number) => [ROOT, "prep", "attempt", id] as const,
+  },
+
   push: {
     root: () => [ROOT, "push"] as const,
     vapidPublicKey: () => [ROOT, "push", "vapid_public_key"] as const,

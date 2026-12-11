@@ -1,0 +1,91 @@
+# Step 1 of the prep page: the coding challenge. Practice happens on external
+# sites, so this is a curated list plus the patterns the OA leans on, ordered
+# by how much they matter for the time left.
+version: 1
+title: Coding Challenge
+summary: >-
+  100 minutes, proctored, two problems: one algorithm question (HackerRank, partial credit per
+  hidden test) and one repository task with a built-in AI assistant (fix the listed broken
+  behaviours; hidden tests score it). Pick one language (Python 3) and practise only in it.
+plan:
+  - Take the demo test linked in the assessment email first, so you know the interface and the repository-task languages.
+  - Work NeetCode's Blind 75 in pattern order rather than list order, watching the explanation video after you have tried a problem for 20-25 minutes.
+  - Once a pattern feels familiar, solve Amazon-tagged mediums under a 35-40 minute timer.
+  - On the real OA, write a brute-force solution that passes some tests first, then optimise. Partial credit beats nothing.
+  - "For the repository task, rehearse this loop: run the tests, read the failing assertion, trace to the code, make a minimal fix, run everything again."
+topics:
+  - name: Hash maps and counting
+    priority: high
+    note: The default tool for "have I seen this" or frequency questions; it turns O(n^2) into O(n).
+  - name: Sorting + greedy
+    priority: high
+    note: Amazon OA story problems often reduce to "sort, then take the best choice each step".
+  - name: Two pointers / sliding window
+    priority: high
+    note: Subarrays or substrings with a constraint (longest, shortest, at most k).
+  - name: Heaps (priority queues)
+    priority: high
+    note: Top-k, scheduling and "always take the smallest/largest next". In Python, use heapq.
+  - name: Prefix sums
+    priority: high
+    note: Range sums and "how many subarrays sum to k", usually combined with a hash map.
+  - name: Binary search on the answer
+    priority: medium
+    note: When the question asks for "the minimum capacity / maximum time such that...".
+  - name: BFS / DFS on grids and graphs
+    priority: medium
+    note: Islands, shortest path in an unweighted grid, connected components.
+  - name: Simple dynamic programming
+    priority: medium
+    note: 1-D DP (climbing stairs, house robber, coin change); recognise when greedy fails.
+  - name: Stacks (incl. monotonic stack)
+    priority: medium
+    note: Matching brackets, "next greater element", histogram-style questions.
+  - name: Trees
+    priority: lower
+    note: More common in the later interview loop than in the OA; know traversal and recursion.
+resources:
+  - title: NeetCode — Blind 75 / NeetCode 150 roadmap
+    url: https://neetcode.io/practice
+    kind: Practice list
+    why: Problems grouped by pattern, each with a free video explanation. Start here.
+  - title: NeetCode YouTube channel
+    url: https://www.youtube.com/@NeetCode
+    kind: Video explanations
+    why: Watch the solution for a problem you got stuck on, after you've tried it yourself.
+  - title: LeetCode Problem List — Blind 75
+    url: https://leetcode.com/problem-list/oizxjoit/
+    kind: Practice list
+    why: The original Blind 75 list on LeetCode itself, if you prefer to track progress there.
+  - title: Grind 75 (Tech Interview Handbook)
+    url: https://www.techinterviewhandbook.org/grind75
+    kind: Study plan
+    why: A Blind 75 successor that generates a week-by-week schedule from the hours you have.
+  - title: LeetCode — Amazon company tag
+    url: https://leetcode.com/company/amazon/
+    kind: Company-tagged problems
+    why: Problems recently reported in Amazon interviews, sorted by frequency (Premium unlocks the full tag).
+  - title: LeetCode Discuss — Amazon OA reports
+    url: https://leetcode.com/discuss/interview-question?currentPage=1&orderBy=newest_to_oldest&query=amazon%20oa
+    kind: Candidate reports
+    why: Recent OA write-ups, useful for seeing the story-problem style Amazon uses.
+  - title: HackerRank — Interview Preparation Kit
+    url: https://www.hackerrank.com/interview/interview-preparation-kit
+    kind: Platform practice
+    why: The OA runs on HackerRank. Solve a few problems here to get used to its stdin/function-stub editor.
+  - title: Tech Interview Handbook — Algorithms cheatsheets
+    url: https://www.techinterviewhandbook.org/algorithms/study-cheatsheet/
+    kind: Reference
+    why: A one-page review of each topic, with corner cases to check before you hit submit.
+  - title: Big-O Cheat Sheet
+    url: https://www.bigocheatsheet.com/
+    kind: Reference
+    why: Check that your approach fits the input size (n up to 10^5 means O(n log n) or better).
+  - title: Python docs — heapq, bisect, collections
+    url: https://docs.python.org/3/library/heapq.html
+    kind: Reference
+    why: The standard-library tools behind most OA solutions; know Counter, defaultdict, deque, heapq and bisect cold.
+  - title: Amazon — Leadership Principles
+    url: https://www.amazon.jobs/content/en/our-workplace/leadership-principles
+    kind: Official
+    why: Steps 2 and 3 are graded against these. Read them in full once.

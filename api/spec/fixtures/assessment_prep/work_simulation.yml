@@ -1,0 +1,65 @@
+# Minimal fixture bank: one item per type, keys chosen to make scoring arithmetic exact.
+version: 1
+time_limit_seconds: 2700
+items:
+  - id: fx-rate
+    type: rate
+    principles: [customer_obsession]
+    channel: email
+    from: "Fixture"
+    subject: "Rate"
+    context: "Context."
+    prompt: "How effective is each of these responses?"
+    options:
+      - { id: a, text: "Best", key: 4, rationale: "r" }
+      - { id: b, text: "Good", key: 3, rationale: "r" }
+      - { id: c, text: "Weak", key: 2, rationale: "r" }
+      - { id: d, text: "Harmful", key: 1, rationale: "r" }
+    explanation: "e"
+    takeaway: "t"
+  - id: fx-ml
+    type: mostleast
+    principles: [ownership]
+    channel: chat
+    from: "Fixture"
+    subject: "Most least"
+    context: "Context."
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - { id: a, text: "Most", key: 4, rationale: "r" }
+      - { id: b, text: "Mid", key: 3, rationale: "r" }
+      - { id: c, text: "Mid2", key: 2, rationale: "r" }
+      - { id: d, text: "Least", key: 1, rationale: "r" }
+    explanation: "e"
+    takeaway: "t"
+  - id: fx-choice
+    type: choice
+    principles: [dive_deep]
+    channel: dashboard
+    from: "Fixture"
+    subject: "Choice"
+    context: "Context."
+    exhibit: "p99 1200ms"
+    prompt: "What is the root cause?"
+    options:
+      - { id: a, text: "Right", key: 1, rationale: "r" }
+      - { id: b, text: "Close", key: 0.25, rationale: "r" }
+      - { id: c, text: "Wrong", key: 0, rationale: "r" }
+      - { id: d, text: "Wrong2", key: 0, rationale: "r" }
+    explanation: "e"
+    takeaway: "t"
+  - id: fx-rank
+    type: rank
+    principles: [deliver_results]
+    channel: meeting
+    from: "Fixture"
+    subject: "Rank"
+    context: "Context."
+    prompt: "Rank these from what you should do FIRST (1) to LAST."
+    options:
+      - { id: a, text: "First", key: 1, rationale: "r" }
+      - { id: b, text: "Second", key: 2, rationale: "r" }
+      - { id: c, text: "Third", key: 3, rationale: "r" }
+      - { id: d, text: "Fourth", key: 4, rationale: "r" }
+    explanation: "e"
+    takeaway: "t"

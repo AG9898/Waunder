@@ -46,6 +46,8 @@ import { JobDetailScreen } from "./components/job-detail/job-detail";
 import { JobList } from "./components/jobs/job-list";
 import { LoginScreen } from "./components/login";
 import { ManualEntryScreen } from "./components/manual-entry/manual-entry";
+import { PrepAttemptScreen } from "./components/prep/prep-attempt";
+import { PrepScreen } from "./components/prep/prep";
 import { ProfileScreen } from "./components/profile/profile";
 import { TrackerScreen } from "./components/tracker/tracker";
 
@@ -77,5 +79,8 @@ export const routes: RouteObject[] = [
   { path: "/applications", element: <TrackerScreen /> },
   { path: "/applications/:id", element: <DraftReviewScreen /> },
   { path: "/profile", element: <ProfileScreen /> },
+  // Owner-only assessment prep (not a Go-era path; added after the migration).
+  { path: "/prep", element: <PrepScreen /> },
+  { path: "/prep/:id", element: <PrepAttemptScreen /> },
   { path: "*", element: notFoundScreen() },
 ];

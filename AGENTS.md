@@ -1731,3 +1731,14 @@ blocked either way. Deliberately NOT Camoufox: two back-to-back launches with id
 re-rolled `screen.width/height` (2560×1440 → 1920×1080), `webGl:vendor` (nouveau → NVIDIA), and the
 webcam/speaker labels, so a stored session returning on "new hardware" reads as account sharing —
 Chromium reports the real machine identically every launch, which is what a logged-in session wants.
+
+### 2026-12-11 — Assessment-prep banks: YAML colons, a memoized bank, and api/.env's DATABASE_URL
+The prep banks in `api/config/assessment_prep/*.yml` are plain YAML, so an unquoted list item
+containing `": "` (e.g. `- rehearse this loop: run the tests`) parses as a one-key mapping, and the
+PWA's zod schema then rejects the whole `/api/prep` payload as "Could not load data" — quote such
+lines; `bank_spec.rb` now asserts the coding step is all strings. `AssessmentPrep::Bank` memoizes
+per process, so a running `rails s` keeps serving the old bank after an edit until restarted.
+For a local browser check, do NOT `source api/.env` wholesale: it carries a `DATABASE_URL` that is
+not the local dev database (Rails answered `NoDatabaseError: railway`); export only
+`APP_SHARED_SECRET`/`SESSION_SECRET`. Keep bank content out of chat with the owner: the keys are
+practice material they asked not to see before attempting.

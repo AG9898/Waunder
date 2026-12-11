@@ -65,6 +65,8 @@ const ACTIVE_TAB: ReadonlyArray<{ path: string; label: string | null }> = [
   // DraftReview passed "applications".
   { path: "/applications/7", label: "Applications" },
   { path: "/profile", label: "Profile" },
+  { path: "/prep", label: "Prep" },
+  { path: "/prep/3", label: "Prep" },
   // No screen ever passed "login", and go-app's login screen rendered no chrome at all.
   { path: "/login", label: null },
   { path: "/nope", label: null },
@@ -81,7 +83,7 @@ afterEach(() => {
 });
 
 describe("navigation", () => {
-  it("renders the toolbar and the four sections", () => {
+  it("renders the toolbar and the five sections", () => {
     renderAt("/jobs");
 
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
@@ -91,6 +93,7 @@ describe("navigation", () => {
       ["Intake", "/"],
       ["Jobs", "/jobs"],
       ["Applications", "/applications"],
+      ["Prep", "/prep"],
       ["Profile", "/profile"],
     ]);
     expect(screen.getByRole("link", { name: "Waunder" })).toHaveAttribute("href", "/");
@@ -117,7 +120,7 @@ describe("navigation", () => {
       screen.getByRole("navigation", { name: "Main navigation" }).querySelectorAll(".app-tab"),
     );
 
-    expect(tabs).toHaveLength(4);
+    expect(tabs).toHaveLength(5);
     for (const tab of tabs) {
       const icon = tab.querySelector(".app-tab-icon");
       expect(icon).toHaveAttribute("aria-hidden", "true");
@@ -143,7 +146,7 @@ describe("navigation", () => {
   it("gives every tab the class app.css styles, active or not", () => {
     const { container } = renderAt("/profile");
 
-    expect(container.querySelectorAll(".app-tabs .app-tab")).toHaveLength(4);
+    expect(container.querySelectorAll(".app-tabs .app-tab")).toHaveLength(5);
     expect(container.querySelector("header")).toHaveClass("app-chrome");
   });
 });
@@ -315,7 +318,7 @@ describe("app.css layout contract", () => {
     expect(declarations(".app-chrome .app-tabs")["padding"]).toContain("var(--nav-safe-bottom)");
     // ...and each screen container reserves the space the fixed bar occupies.
     const screens = declarations(
-      ":is(.digest, .job-list, .applications, .job-detail, .draft-review, .profile, .manual-entry, .contacts-view)",
+      ":is(.digest, .job-list, .applications, .job-detail, .draft-review, .profile, .manual-entry, .contacts-view, .prep)",
     );
     expect(screens["padding-bottom"]).toBe("var(--screen-bottom)");
   });

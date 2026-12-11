@@ -1,0 +1,1454 @@
+# Work Simulation practice bank.
+# Setting: you are a new SDE (about 3 months in) on the Delivery Promise team, which owns the
+# service that computes the delivery-date estimate shown on product pages and in checkout.
+# Item ids are stable; Rails samples ~18 items per attempt (stratified by type) and shuffles options.
+version: 1
+time_limit_seconds: 2700
+items:
+  - id: sim-001
+    type: rate
+    principles: [customer_obsession, ownership, bias_for_action]
+    channel: ticket
+    from: "Paging system, Delivery Promise on-call"
+    subject: "SEV-2: Delivery estimate unavailable on product pages"
+    context: |
+      It is 2:07am and you are the primary on-call. The alarm says 8% of product-page requests are
+      showing "Delivery date unavailable" instead of an estimate, starting at 1:52am. The deploy log
+      shows a scheduled config change to the service went out at 1:50am. The runbook says the on-call
+      may roll back any deploy without approval and should post updates in the incident channel.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "I acknowledge the page, confirm on the dashboard that the errors line up with the 1:50am config change, roll it back per the runbook, and post status updates in the incident channel."
+        key: 4
+        rationale: "Mitigates customer impact fast using the authority the runbook gives, after a quick data check, and keeps everyone informed."
+      - id: b
+        text: "I page Priya right away so someone senior can drive the incident before I touch anything."
+        key: 2
+        rationale: "Pulling in help is not wrong, but handing the incident off before even scoping it gives up ownership of a mitigation the runbook already authorises you to make."
+      - id: c
+        text: "I open the code for the config change and work out exactly why it breaks estimates before I take any action."
+        key: 2
+        rationale: "Root cause matters, but customers keep failing while you investigate; mitigate first with a reversible rollback, then dig in."
+      - id: d
+        text: "Since 92% of requests are still fine, I acknowledge the page and leave a note for the team to look at it first thing in the morning."
+        key: 1
+        rationale: "Leaves millions of shoppers without estimates for hours and abandons the on-call responsibility."
+    explanation: "On-call ownership means you stop the customer bleeding first, using reversible actions you are authorised to take, and you communicate as you go. Diagnosis and post-incident analysis come after mitigation."
+    takeaway: "During an incident, mitigate first (roll back the correlated change) and communicate; save the deep root-cause dive for after customers are safe."
+
+  - id: sim-002
+    type: choice
+    principles: [dive_deep, are_right]
+    channel: dashboard
+    from: "Delivery Promise service dashboard"
+    subject: "Product-page latency alarm"
+    context: |
+      Marcus pings you: "p99 latency alarm is firing on the estimate service. Can you take a look and
+      tell me what you think is going on before standup?" You pull the dashboard for the last hour.
+    exhibit: |
+      time   event                                   requests/s  cache_hit  p99_ms  carrier_calls/s  carrier_p99_ms  inventory_p99_ms
+      13:50  -                                       20,100      94%        180     1,200            85              60
+      14:00  config v212 deployed: cache TTL 300s -> 30s
+      14:05  -                                       20,300      41%        640     11,900           310             62
+      14:20  -                                       19,900      39%        655     12,100           325             61
+    prompt: "What is the most likely root cause of the latency increase?"
+    options:
+      - id: a
+        text: "The carrier-capacity service has a performance regression on its side, since its p99 rose from 85ms to over 300ms."
+        key: 0.25
+        rationale: "The carrier service did slow down, but only after its call volume rose tenfold; that is a symptom of our change, not an independent cause."
+      - id: b
+        text: "A traffic surge is overwhelming the estimate service."
+        key: 0
+        rationale: "Requests per second are flat at about 20,000 before and after."
+      - id: c
+        text: "The TTL cut in config v212 dropped the cache hit rate, multiplying calls to the carrier-capacity service, which slowed under the extra load."
+        key: 1
+        rationale: "Every metric lines up: hit rate falls right after v212, carrier calls rise about tenfold, and carrier latency and our p99 rise with them."
+      - id: d
+        text: "The inventory service is slow and is holding up every estimate."
+        key: 0
+        rationale: "Inventory p99 is unchanged at around 60ms."
+    explanation: "Diving deep means following the causal chain through the data rather than blaming the first component whose graph moved. Flat traffic and a hit-rate drop right after a config change point back at our own change."
+    takeaway: "When a dependency looks slow, check whether its load changed first; trace the timeline back to the earliest change before naming a cause."
+
+  - id: sim-003
+    type: mostleast
+    principles: [highest_standards, customer_obsession, backbone]
+    channel: email
+    from: "Sofia Alvarez, Product Manager"
+    subject: "Friday launch: can we skip the integration tests?"
+    context: |
+      Hi! The delivery-range feature ("Arrives Tue-Thu") is going into the Friday marketing push. I heard
+      the integration test pass with Checkout takes two days. Can we skip it this once and just watch
+      the dashboards after launch? Missing Friday means missing the campaign. Thanks, Sofia
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Agree, since the campaign date is fixed, and plan to run the integration tests the week after launch."
+        key: 1
+        rationale: "Ships untested changes into the checkout path where a bug shows wrong dates to every customer; testing after launch does not protect anyone."
+      - id: b
+        text: "Reply that the testing policy cannot be waived and the launch will have to move to next week."
+        key: 2
+        rationale: "Holds the bar but ignores the business need and offers no way to meet both goals."
+      - id: c
+        text: "Escalate to Dana that Sofia is asking the team to cut corners."
+        key: 2
+        rationale: "Skips a direct conversation with Sofia and frames a reasonable ask as misconduct, which damages trust."
+      - id: d
+        text: "Propose running the critical checkout-path tests in one day and launching Friday behind a feature flag at a small percentage with a tested rollback, and explain the risk of skipping entirely."
+        key: 4
+        rationale: "Keeps the bar on the customer-facing risk while finding a way to hit the date, and gives Sofia the data to agree."
+    explanation: "Insisting on high standards does not mean saying no; it means protecting customers from the real risk while working to meet the business goal. A flag-gated, partially tested launch is a reversible way to have both."
+    takeaway: "When pressured to skip quality steps, offer a reduced-risk path (critical tests plus a flagged, small rollout) instead of either caving or flatly refusing."
+
+  - id: sim-004
+    type: rank
+    principles: [customer_obsession, deliver_results]
+    channel: chat
+    from: "Your Monday to-do list"
+    subject: "Monday morning priorities"
+    context: |
+      You arrive Monday at 9am with four things on your plate. You can only do them one at a time.
+    prompt: "Rank these from what you should do FIRST (1) to LAST."
+    options:
+      - id: a
+        text: "Write the first draft of your section of next quarter's design doc, due Thursday."
+        key: 3
+        rationale: "Has a real deadline later this week, but nothing is blocked or broken today."
+      - id: b
+        text: "Investigate a ticket from Lena: since Friday, estimates in one region show a day later than the order actually arrives."
+        key: 1
+        rationale: "Ongoing customer impact comes first; every hour it continues, shoppers in that region see wrong dates."
+      - id: c
+        text: "Complete an optional internal training video due at the end of the month."
+        key: 4
+        rationale: "Lowest urgency and impact; it can wait without consequence."
+      - id: d
+        text: "Review Marcus's pull request, which is blocking his deploy scheduled for this afternoon."
+        key: 2
+        rationale: "Unblocks a teammate and a same-day deploy; short task with high leverage."
+    explanation: "Prioritise by customer impact first, then by what unblocks others today, then by deadlines. Optional work goes last."
+    takeaway: "Order your day by live customer impact, then by teammates you are blocking, then by your own deadlines."
+
+  - id: sim-005
+    type: rate
+    principles: [highest_standards, earn_trust]
+    channel: code_review
+    from: "Marcus Lee, SDE"
+    subject: "CR: retry carrier-capacity calls on failure"
+    context: |
+      Marcus asks for your review: "Small change, just making us more resilient to carrier-service blips.
+      Tests pass. Would love to merge today." The diff wraps the carrier-capacity call in a retry loop.
+    exhibit: |
+      - capacity = carrier_client.get_capacity(region)
+      + while True:
+      +     try:
+      +         capacity = carrier_client.get_capacity(region)
+      +         break
+      +     except CarrierError:
+      +         continue   # retry immediately until it succeeds
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Approve it, since the tests pass and Marcus has more experience on this code than I do."
+        key: 1
+        rationale: "An unbounded, immediate retry can hammer the carrier service during an outage and hang requests; deferring to seniority is not a review."
+      - id: b
+        text: "Request changes with a specific comment: the loop has no cap or backoff, so during a carrier outage it would multiply load and hang requests; suggest a small retry cap with exponential backoff and jitter, and a fallback."
+        key: 4
+        rationale: "Names the concrete risk, explains why, and proposes a fix; it raises the bar respectfully."
+      - id: c
+        text: "Approve with a comment suggesting he add backoff in a follow-up change."
+        key: 2
+        rationale: "Spots the issue but lets a production risk merge on a promise; the fix is small enough to do now."
+      - id: d
+        text: "Push a corrected version directly to his branch so he can merge today."
+        key: 2
+        rationale: "Fixes the code but takes over a peer's change without discussion, which costs trust and a learning moment."
+    explanation: "Code review is where the team's quality bar is enforced. Clear, specific, respectful feedback about real risk earns trust; rubber-stamping or quietly taking over does not."
+    takeaway: "In a review, name the specific failure mode, explain the impact, and propose a fix; don't approve risky code because of seniority or deadline."
+
+  - id: sim-006
+    type: mostleast
+    principles: [backbone, are_right, earn_trust]
+    channel: doc
+    from: "Grace Obi, Principal Engineer"
+    subject: "Design review: real-time carrier lookup in checkout"
+    context: |
+      Grace's design proposes calling the new carrier API synchronously on every checkout request to get
+      the freshest delivery date. Last week you ran a load test on that API for a different project: at
+      checkout traffic levels its p99 was 420ms, and Checkout's latency budget for the estimate is 250ms.
+      The design review is tomorrow and comments are open.
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Say nothing; Grace is a principal engineer and has probably considered latency."
+        key: 1
+        rationale: "Withholds data that bears directly on a customer-facing risk; silence is not respect."
+      - id: b
+        text: "Message Dana privately and ask her to push back on Grace's design."
+        key: 2
+        rationale: "Routes around the owner of the design instead of engaging her directly with the data."
+      - id: c
+        text: "Raise in the meeting that the synchronous call feels like it would be slow."
+        key: 2
+        rationale: "Right instinct to speak up, but without the numbers it is an opinion that is easy to dismiss."
+      - id: d
+        text: "Comment on the doc with the load-test numbers against the 250ms budget, suggest an asynchronous refresh as an alternative, and ask whether there are constraints I'm missing."
+        key: 4
+        rationale: "Disagrees with data, offers an alternative, and stays open to being wrong."
+    explanation: "Have Backbone means you challenge a decision you disagree with, even a senior person's, and you do it with data and respect. Asking what you might be missing keeps it a shared search for the right answer."
+    takeaway: "When you disagree with a senior engineer, bring your data to them directly, propose an alternative, and ask what you might be missing."
+
+  - id: sim-007
+    type: choice
+    principles: [dive_deep, highest_standards, customer_obsession]
+    channel: code_review
+    from: "Marcus Lee, SDE"
+    subject: "CR: improve cache hit rate"
+    context: |
+      Marcus: "Quick one. This bumps our cache hit rate a lot in my local test. Can you review?"
+    exhibit: |
+      def estimate_cache_key(sku, postal_code, ship_speed):
+      -    return f"{sku}:{postal_code}:{ship_speed}"
+      +    return f"{sku}:{ship_speed}"   # simpler key, much better hit rate
+
+      def get_estimate(sku, postal_code, ship_speed):
+          key = estimate_cache_key(sku, postal_code, ship_speed)
+          if (cached := cache.get(key)) is not None:
+              return cached
+          est = compute_estimate(sku, postal_code, ship_speed)
+          cache.set(key, est, ttl=300)
+          return est
+    prompt: "Which review comment is the most important to leave?"
+    options:
+      - id: a
+        text: "Please add a metric for the hit rate so we can see the improvement in production."
+        key: 0.25
+        rationale: "Reasonable, but it would only measure a change that should not ship."
+      - id: b
+        text: "Consider making the TTL configurable rather than hardcoding 300."
+        key: 0
+        rationale: "A minor improvement unrelated to the change's risk."
+      - id: c
+        text: "Dropping postal_code from the key means a customer will be served an estimate computed for someone else's location; the hit rate improves because the answers are wrong."
+        key: 1
+        rationale: "The estimate depends on postal_code, so removing it from the key returns another region's delivery date to customers."
+      - id: d
+        text: "The inline comment should be moved to a docstring."
+        key: 0
+        rationale: "Style nit; misses a correctness bug."
+    explanation: "A cache key must include every input that changes the output. Read the code for what it does to the customer, not for what the author says it improves."
+    takeaway: "When a change makes a metric dramatically better, check whether it did so by making results wrong; review correctness before style."
+
+  - id: sim-008
+    type: rate
+    principles: [earn_trust, ownership]
+    channel: chat
+    from: "Your own investigation"
+    subject: "Your change from yesterday is causing late estimates"
+    context: |
+      While checking yesterday's deploy, you realise your change has been adding one extra day to the
+      estimate for any order with gift wrap, about 0.5% of orders. Customers are being shown later dates
+      than they will actually get. Nobody else has noticed yet. Priya reviewed and approved the change.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "I quietly push a fix today; since nobody noticed, there is no need to make a big deal of it."
+        key: 1
+        rationale: "Hiding a mistake that reached customers erodes trust and prevents the team from learning from it."
+      - id: b
+        text: "I tell Dana and the team now what happened, the impact and my fix plan, roll back or fix it quickly, and write up a short post-incident review with how we'll catch this next time."
+        key: 4
+        rationale: "Transparent, owns the fix, and turns the mistake into a process improvement."
+      - id: c
+        text: "I fix it first, then mention it at next week's retro."
+        key: 2
+        rationale: "Fixes the problem, but delaying disclosure for a week leaves the team blind to a live customer issue."
+      - id: d
+        text: "I let the team know about the bug and point out that it got through Priya's review as well."
+        key: 1
+        rationale: "Discloses, but spreading blame onto the reviewer undermines trust; you own your change."
+    explanation: "Earning trust means being vocally self-critical: surface your own mistakes quickly, with impact and a plan. Blame and concealment both damage trust more than the original bug."
+    takeaway: "When your change breaks something, tell your manager and team right away with impact and a fix plan; never hide it or share the blame."
+
+  - id: sim-009
+    type: mostleast
+    principles: [hire_develop, best_employer]
+    channel: chat
+    from: "Tom Becker, SDE Intern"
+    subject: "Still stuck on the local build"
+    context: |
+      Tom: "hey, sorry to bother you. My local build has been failing for two days with a dependency
+      error. I didn't want to waste anyone's time so I kept trying things. I think I'm really behind now."
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Hop on a call, have him walk me through what he's tried and guide him to the fix, tell him it's normal to ask after about an hour stuck, and add the fix to the onboarding doc."
+        key: 4
+        rationale: "Unblocks him, builds his debugging skill, resets a healthy norm about asking for help, and fixes the root cause for the next person."
+      - id: b
+        text: "Send him a link to the build troubleshooting page and say to ping me if it's still broken."
+        key: 3
+        rationale: "Helpful and quick, but after two days stuck he likely needs more direct help and reassurance."
+      - id: c
+        text: "Remote into his machine and fix it myself so he can get back to his project."
+        key: 2
+        rationale: "Unblocks him fastest, but he learns nothing and the onboarding gap stays."
+      - id: d
+        text: "Let Dana know Tom has fallen behind so she can adjust his project scope."
+        key: 1
+        rationale: "Doesn't help him at all and reports him for a problem that is partly a team onboarding gap."
+    explanation: "Developing others means teaching, not just fixing, and making it safe to ask for help. Fixing the onboarding doc also scales the fix to the next new hire."
+    takeaway: "When a junior teammate is stuck, coach them through it, normalise asking for help early, and fix the root cause for everyone."
+
+  - id: sim-010
+    type: rank
+    principles: [ownership, bias_for_action, customer_obsession]
+    channel: ticket
+    from: "Paging system, Delivery Promise on-call"
+    subject: "SEV-2 checkout estimate errors"
+    context: |
+      You are on-call and just got paged: checkout is getting errors from the estimate service for about
+      5% of orders. A deploy of the service went out 15 minutes ago.
+    prompt: "Rank these from what you should do FIRST (1) to LAST."
+    options:
+      - id: a
+        text: "Roll back the deploy that went out 15 minutes ago."
+        key: 3
+        rationale: "Mitigation comes once you have confirmed the deploy correlates with the errors."
+      - id: b
+        text: "Acknowledge the page and post in the incident channel that you are investigating."
+        key: 1
+        rationale: "Takes ownership and tells everyone the incident is being handled, which takes seconds."
+      - id: c
+        text: "Write the post-incident review with root cause and action items."
+        key: 5
+        rationale: "Important, but only after the incident is resolved."
+      - id: d
+        text: "Check the dashboard and deploy log to confirm the error spike started with that deploy."
+        key: 2
+        rationale: "A quick data check before acting, so you roll back the right thing."
+      - id: e
+        text: "Verify errors return to baseline and update stakeholders, including Ken on Checkout."
+        key: 4
+        rationale: "Confirms the mitigation worked and keeps affected teams informed."
+    explanation: "Incident response follows acknowledge, scope, mitigate, verify, then learn. Each step is fast, but skipping the quick data check or the verification leads to wrong or incomplete fixes."
+    takeaway: "Run incidents as acknowledge, confirm with data, mitigate, verify and communicate, then write the review."
+
+  - id: sim-011
+    type: choice
+    principles: [bias_for_action, customer_obsession, dive_deep]
+    channel: chat
+    from: "Priya Raman, Senior SDE"
+    subject: "Rollback or fix forward?"
+    context: |
+      Priya: "You found the bug in v3.8, nice. I'm in a meeting for the next hour, your call on how we
+      handle it. Here's what we know." Customers are seeing errors at checkout right now.
+    exhibit: |
+      10:02  v3.8 deployed (3 changes: gift-wrap date logic, log format tweak, dependency bump)
+      10:05  estimate error rate 0.1% -> 4.0%
+      10:31  bug found in gift-wrap date logic (unflagged code path)
+      10:40  fix PR ready; full pipeline with tests takes ~45 min
+      notes: v3.8 contains no schema or data migrations; rollback to v3.7 takes ~6 min
+    prompt: "What should you do now?"
+    options:
+      - id: a
+        text: "Roll back to v3.7 now, then ship the fix through the normal pipeline once it passes."
+        key: 1
+        rationale: "Rollback is fast, safe because there are no migrations, and stops customer errors in minutes; the fix then ships safely."
+      - id: b
+        text: "Deploy the fix PR directly, skipping the pipeline tests, to get it out fastest."
+        key: 0
+        rationale: "Swaps one untested change for another while a safe, faster option exists."
+      - id: c
+        text: "Wait about 45 minutes for the fix PR to pass the pipeline, then deploy it."
+        key: 0.25
+        rationale: "Safe, but leaves 4% of checkouts failing for close to an hour when a 6-minute rollback is available."
+      - id: d
+        text: "Turn off the gift-wrap feature flag to disable the broken logic."
+        key: 0
+        rationale: "The exhibit says the bug is in an unflagged code path, so the flag would not help."
+    explanation: "When a recent deploy is causing customer harm and rollback is safe and reversible, roll back first and fix forward calmly. Read the details (no migrations, unflagged path) before choosing."
+    takeaway: "Prefer a fast, safe rollback over a rushed fix-forward; check for migrations and flag coverage before deciding."
+
+  - id: sim-012
+    type: rate
+    principles: [customer_obsession, dive_deep]
+    channel: email
+    from: "Lena Park, Support/Ops Lead"
+    subject: "Customer escalation: deliveries much later than promised"
+    context: |
+      Hi, escalating a customer whose order arrived 4 days after the date we showed at checkout. She is
+      upset and says she paid for faster shipping because of our date. Honestly she's not alone: I have
+      37 similar tickets this week, almost all from the central region. Can your team look into it?
+      Thanks, Lena
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Reply that delivery dates are estimates and carrier delays are outside our control, and suggest support offer the customer a refund."
+        key: 1
+        rationale: "Dismisses a clear pattern of broken promises and pushes the problem back to support."
+      - id: b
+        text: "Immediately add two buffer days to every estimate in the central region so we stop over-promising."
+        key: 2
+        rationale: "Acts fast, but without data on the cause it may hurt every shopper's experience and conversion while hiding the real bug."
+      - id: c
+        text: "Read a sample of the tickets myself today and send Lena what I find."
+        key: 3
+        rationale: "Takes it seriously and starts with real data, but a sample of tickets alone won't show the scope or the cause in our system."
+      - id: d
+        text: "Ask Lena for the ticket IDs, compare promised against actual delivery dates for the central region, check whether any of our inputs for that region look stale, and give her a time when I'll report back."
+        key: 4
+        rationale: "Treats it as a customer problem, sizes it with data before acting, and sets clear expectations with support."
+    explanation: "Customer Obsession starts with taking the complaint seriously; Dive Deep means confirming the pattern and its cause in the data before changing what millions of customers see."
+    takeaway: "When support escalates a pattern, quantify it in the data and look for the cause before applying a blanket fix, and tell support when you'll report back."
+
+  - id: sim-013
+    type: mostleast
+    principles: [deliver_results, earn_trust, customer_obsession]
+    channel: chat
+    from: "Ken Ito, SDE (Checkout team)"
+    subject: "Need the new API field this sprint"
+    context: |
+      Ken: "Hey, our checkout launch in two weeks needs the 'cutoff_time' field in your estimate API.
+      Can you get it in this sprint?" An hour earlier Sofia asked you to start the delivery-range
+      feature this sprint. You have capacity for only one of them.
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Work on whichever request came in first, Sofia's, and tell Ken it will be next sprint."
+        key: 2
+        rationale: "Arrival order is not a priority; it ignores Ken's hard launch dependency."
+      - id: b
+        text: "Commit to both and plan to work evenings to get them done without bothering anyone."
+        key: 1
+        rationale: "Hides a real capacity conflict, risks missing both, and is not sustainable."
+      - id: c
+        text: "Bring both asks with effort estimates and deadlines to Sofia, Ken and Dana, lay out the customer impact of each, get an explicit priority call, then commit to it."
+        key: 4
+        rationale: "Makes the trade-off visible, lets the right people decide with data, and then delivers on a clear commitment."
+      - id: d
+        text: "Pick Ken's request since it blocks a launch, and tell Sofia hers will slip."
+        key: 3
+        rationale: "Probably the right call on the merits, but deciding unilaterally without Sofia or Dana in the loop costs trust."
+    explanation: "When asks conflict, surface the trade-off with data so priorities are set explicitly, then commit. Silent over-commitment and arbitrary tie-breaks both undermine delivery and trust."
+    takeaway: "When you can't do both, lay out the options, deadlines and impact to the stakeholders and your manager, get a decision, then commit fully."
+
+  - id: sim-014
+    type: rate
+    principles: [frugality, ownership, dive_deep]
+    channel: dashboard
+    from: "Team cost dashboard"
+    subject: "Service compute cost up 60%"
+    context: |
+      The monthly cost report shows the estimate service's compute cost up 60% since a change three
+      weeks ago that quadrupled the cache cluster's memory. In chat, Marcus says: "Eh, we're well within
+      budget, I wouldn't worry about it."
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Agree with Marcus; we're within budget, so there are better things to spend time on."
+        key: 1
+        rationale: "Being within budget is not the same as spending well; it ignores a large, recurring cost."
+      - id: b
+        text: "Check what the extra memory bought; if the hit rate only rose a point or two, share the numbers and propose right-sizing the cluster through a normal change."
+        key: 4
+        rationale: "Measures value against cost before acting, and proposes a fix through the team's process."
+      - id: c
+        text: "Shrink the cache cluster back to its old size in production tonight myself, since the cost is obviously wasteful."
+        key: 1
+        rationale: "Acts without data or telling the team, and could cause a latency incident if the cache is actually needed."
+      - id: d
+        text: "File a ticket in the backlog for the team to review cache costs next quarter."
+        key: 2
+        rationale: "Records it, but lets a large avoidable cost keep running for months."
+    explanation: "Frugality means getting more for less and treating recurring cost as something you own, even when there's budget. Owning it still means acting on data and through the team, not unilaterally."
+    takeaway: "Treat a cost spike as yours: measure what it bought, then propose right-sizing with numbers; don't dismiss it or change production alone."
+
+  - id: sim-015
+    type: choice
+    principles: [dive_deep, are_right, highest_standards]
+    channel: dashboard
+    from: "Sofia Alvarez, Product Manager"
+    subject: "Release 4.2 looks great!"
+    context: |
+      Sofia posts in the team channel: "Average latency is down almost 30% since release 4.2! Can we
+      call this a win in the weekly business review?" You open the dashboard to check.
+    exhibit: |
+      metric                         before 4.2   after 4.2
+      avg latency (ms)               210          150
+      p50 latency (ms)               140          95
+      p99 latency (ms)               600          2,100
+      fallback "date unavailable"    0.2%         3.1%
+      fallback response time (ms)    5            5
+      requests/s                     20,000       20,100
+    prompt: "What is the most accurate reading of this data?"
+    options:
+      - id: a
+        text: "4.2 is a clear latency win; the average and median both improved and traffic is unchanged."
+        key: 0
+        rationale: "Ignores the p99 and fallback rows, which show customers getting worse outcomes."
+      - id: b
+        text: "The p99 rise is concerning, but the average improvement is real and worth reporting."
+        key: 0.25
+        rationale: "Spots the p99 problem but misses that the average improved partly because of failures."
+      - id: c
+        text: "The p99 jump is probably noise from a few slow hosts and can be ignored."
+        key: 0
+        rationale: "A 3.5x p99 jump alongside a 15x fallback rise is not noise."
+      - id: d
+        text: "The average improved partly because 3% of requests now fail fast to the 5ms fallback, which pulls the mean down; together with the p99 jump, 4.2 is a regression to investigate, not a win."
+        key: 1
+        rationale: "Connects the fallback rate rise with the fast fallback time to explain the misleading average."
+    explanation: "Averages can hide regressions when failures are fast. Look at tails and error or fallback rates before declaring a win."
+    takeaway: "Before celebrating a metric, check tail latency and failure or fallback rates, and ask whether failures could be improving the average."
+
+  - id: sim-016
+    type: rank
+    principles: [customer_obsession, learn_curious, dive_deep]
+    channel: email
+    from: "Sofia Alvarez, Product Manager"
+    subject: "Make delivery dates faster?"
+    context: |
+      Sofia sends a one-line request: "Can we make the delivery dates look faster? Leadership wants this
+      in the roadmap." It's unclear what problem she is trying to solve.
+    prompt: "Rank these from what you should do FIRST (1) to LAST."
+    options:
+      - id: a
+        text: "Build a prototype of the chosen approach behind a feature flag."
+        key: 4
+        rationale: "Building only makes sense once the problem and approach are agreed."
+      - id: b
+        text: "Ask Sofia what customer problem or metric she wants to move, and what 'look faster' means to her."
+        key: 1
+        rationale: "Clarifying the goal comes first; 'look faster' could mean better accuracy, earlier dates, or display changes."
+      - id: c
+        text: "Write a one-page proposal with two or three options, their trade-offs and expected customer impact."
+        key: 3
+        rationale: "Turns the clarified goal and data into a decision the team can make."
+      - id: d
+        text: "Pull data on how accurate today's estimates are and how much padding they contain."
+        key: 2
+        rationale: "Once you know the goal, data shows where faster dates are truthfully possible."
+    explanation: "An unclear requirement should be clarified, grounded in data, and turned into options before anything is built. Making dates 'look' faster without accuracy would break promises to customers."
+    takeaway: "For a vague ask, clarify the customer goal first, then gather data, then propose options; build last."
+
+  - id: sim-017
+    type: mostleast
+    principles: [highest_standards, ownership]
+    channel: chat
+    from: "Team channel"
+    subject: "Flaky integration test again"
+    context: |
+      The integration test test_estimate_crosses_midnight fails about one run in five. Everyone on the
+      team just re-runs the pipeline when it fails. Marcus: "yeah that one's been flaky for months, just
+      hit retry." You have a feature due Thursday but have a few hours today.
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Delete the test; if it's flaky it isn't telling us anything useful."
+        key: 1
+        rationale: "Removes coverage of a date-boundary case, which is exactly where real estimate bugs hide."
+      - id: b
+        text: "Keep hitting retry like everyone else; my feature is due Thursday."
+        key: 2
+        rationale: "Understandable under a deadline, but lets a known problem keep wasting everyone's time and masking possible bugs."
+      - id: c
+        text: "Spend some of today's spare hours finding why it fails, for example a time-of-day dependence; fix it, or quarantine it with a ticket and owner, and tell the team."
+        key: 4
+        rationale: "Takes ownership of a shared problem the team has normalised, and a midnight-crossing failure may be a real bug."
+      - id: d
+        text: "Add an automatic retry to the test so it stops failing the pipeline."
+        key: 2
+        rationale: "Reduces friction but hides the failure, which may be a genuine date bug."
+    explanation: "High standards means not accepting a broken window just because everyone else has. A flaky test about date boundaries may be telling you something real."
+    takeaway: "Don't normalise flaky tests: spend a little time finding the cause, and fix or quarantine with an owner so the signal isn't lost."
+
+  - id: sim-018
+    type: rate
+    principles: [deliver_results, invent_simplify, frugality]
+    channel: ticket
+    from: "Dana Whitfield, Software Development Manager"
+    subject: "Bug: weekend cutoff off by one hour"
+    context: |
+      Dana assigns you a bug due tomorrow: Saturday order cutoff times are off by one hour. The fix is
+      in the date-calculation module, which is messy, has almost no tests, and has caused four bugs this
+      quarter. You're tempted to rewrite the whole module properly, which would take about two weeks.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Start the full rewrite now; it fixes this bug and prevents the next four."
+        key: 1
+        rationale: "Misses tomorrow's commitment and starts a two-week project nobody agreed to."
+      - id: b
+        text: "Make the minimal fix with a regression test, ship it tomorrow, and write a short proposal for refactoring the module, citing its four bugs this quarter."
+        key: 4
+        rationale: "Delivers on time and makes a data-backed case for the bigger investment through the right channel."
+      - id: c
+        text: "Fix the bug and also clean up the one function I'm touching, with tests, as long as it still ships tomorrow."
+        key: 3
+        rationale: "Leaves the code a bit better within the deadline, but doesn't surface the module's larger problem to the team."
+      - id: d
+        text: "Fix the bug and move on; the module's quality isn't my problem."
+        key: 2
+        rationale: "Delivers the fix but ignores a known source of repeated customer-facing bugs."
+    explanation: "Deliver Results means hitting the commitment; Invent and Simplify means fixing the root problem, but through a scoped proposal rather than an unplanned rewrite."
+    takeaway: "Ship the minimal tested fix on time, then make a data-backed case for the bigger cleanup instead of starting it unasked."
+
+  - id: sim-019
+    type: choice
+    principles: [frugality, invent_simplify, are_right]
+    channel: doc
+    from: "Priya Raman, Senior SDE"
+    subject: "Options for product-page latency"
+    context: |
+      Priya asks you to recommend an option. The requirements: product-page p99 must drop below 300ms,
+      and estimates must reflect carrier-capacity changes within 15 minutes. The team has no spare
+      engineers this quarter.
+    exhibit: |
+      option                                      est. p99   freshness       extra cost/month   eng effort
+      A  Quadruple cache memory                    260 ms     5 min (TTL)     +$18,000           2 days
+      B  Nightly precompute for top 10k SKUs        90 ms     up to 24 h      +$4,000            3 weeks
+      C  Request coalescing + TTL 5 -> 10 min      280 ms     10 min          +$1,000            4 days
+      D  Rewrite service in a faster language     ~200 ms     5 min           +$0                6 eng-months
+    prompt: "Which option should you recommend?"
+    options:
+      - id: a
+        text: "Option A, because it is quick and gives a comfortable latency margin."
+        key: 0.25
+        rationale: "Meets both requirements but costs 18 times more per month than an option that also meets them."
+      - id: b
+        text: "Option B, because it gives by far the best latency."
+        key: 0
+        rationale: "Fails the 15-minute freshness requirement."
+      - id: c
+        text: "Option D, because it has no running cost and fixes the problem at the root."
+        key: 0
+        rationale: "Six engineer-months is not available this quarter."
+      - id: d
+        text: "Option C, because it meets both the latency and freshness requirements at the lowest cost and effort."
+        key: 1
+        rationale: "Under 300ms, within 15 minutes freshness, cheapest, and feasible with no spare engineers."
+    explanation: "Choose the simplest option that meets every stated requirement within constraints. Check each option against all requirements, not just the headline metric."
+    takeaway: "Score every option against every requirement and constraint first, then pick the cheapest one that passes."
+
+  - id: sim-020
+    type: mostleast
+    principles: [broad_responsibility, ownership, earn_trust]
+    channel: code_review
+    from: "Your own observation"
+    subject: "Customer addresses in application logs"
+    context: |
+      While debugging, you notice that a change Marcus merged last week logs each customer's full
+      shipping address at INFO level. The application logs are readable by several hundred engineers
+      across the company. The company has a security and privacy incident process.
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Tell Marcus and Dana right away, help get a change out quickly to stop logging the addresses, and report it through the security incident process so the existing logs are handled properly."
+        key: 4
+        rationale: "Stops further exposure, involves the owner and manager, and follows the process designed for handling the data already logged."
+      - id: b
+        text: "Delete the affected log files from the log store myself to remove the exposure."
+        key: 2
+        rationale: "Well-intended but bypasses the security process, may destroy information needed to assess the exposure, and doesn't stop new logging."
+      - id: c
+        text: "File a normal-priority ticket in the backlog describing the issue."
+        key: 2
+        rationale: "Records it, but customer data keeps being exposed while it waits in the backlog."
+      - id: d
+        text: "It's Marcus's change, so mention it to him next time it comes up."
+        key: 1
+        rationale: "Treats a customer privacy exposure as someone else's problem."
+    explanation: "Protecting customer data is everyone's responsibility, regardless of who wrote the code. Act quickly to stop exposure and use the established security process rather than improvising."
+    takeaway: "When you spot customer data exposure, raise it immediately with the owner and manager, stop new exposure, and use the security process; don't ignore it or clean up alone."
+
+  - id: sim-021
+    type: rate
+    principles: [earn_trust, deliver_results, ownership]
+    channel: meeting
+    from: "Sprint board"
+    subject: "Your sprint story is slipping"
+    context: |
+      It's Wednesday. Your sprint story, the estimate-range API, is due for the Friday demo. You've just
+      realised the inventory API is more complex than you estimated, and you need about three more days.
+      Sofia is planning to show the feature to her leadership at the demo.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Wait until Friday's standup to mention it, in case I can catch up by then."
+        key: 1
+        rationale: "Hides a known slip until it's too late for anyone to adjust."
+      - id: b
+        text: "At tomorrow's standup, say the story is 'at risk' without details and keep pushing."
+        key: 2
+        rationale: "Signals a problem, but without the reason, a date or options, nobody can plan around it."
+      - id: c
+        text: "Tell Dana and Sofia today: what's slipping and why, what can be shown Friday, a revised date, and an option to cut scope to hit Friday."
+        key: 4
+        rationale: "Early, specific and solution-oriented; lets Sofia adjust her demo and gives the team choices."
+      - id: d
+        text: "Build a mocked version for the demo and present it as working."
+        key: 1
+        rationale: "Misrepresenting progress destroys trust the moment it's discovered."
+    explanation: "Earning trust when you will miss a commitment means saying so early, with the cause, the new date and options. Surprise and spin cost more than the slip."
+    takeaway: "As soon as you know you'll miss a date, tell the stakeholders with the reason, a revised date and scope options."
+
+  - id: sim-022
+    type: rank
+    principles: [customer_obsession, deliver_results, hire_develop]
+    channel: chat
+    from: "Your afternoon"
+    subject: "Five things competing for your afternoon"
+    context: |
+      It's 1pm and five items need your attention.
+    prompt: "Rank these from what you should do FIRST (1) to LAST."
+    options:
+      - id: a
+        text: "Rename variables in a module you find hard to read."
+        key: 5
+        rationale: "Nice to have, with no deadline or customer impact."
+      - id: b
+        text: "Write the API documentation Ken needs by tomorrow morning to start his integration."
+        key: 2
+        rationale: "A firm deadline tomorrow that blocks another team."
+      - id: c
+        text: "Investigate an alarm: carrier-capacity errors are causing 2% of estimates to fall back to 'date unavailable'."
+        key: 1
+        rationale: "Live customer impact comes first."
+      - id: d
+        text: "Continue your own feature, due next week."
+        key: 4
+        rationale: "Important, but the deadline is furthest out among the real work."
+      - id: e
+        text: "Review Tom's pull request for his intern project, which he needs merged to finish his demo in three days."
+        key: 3
+        rationale: "A short review that unblocks a junior teammate with a near deadline."
+    explanation: "Order work by customer impact, then by commitments that unblock others, then by your own deadlines, then by discretionary cleanup."
+    takeaway: "Handle live customer impact first, then the things others are waiting on, then your own work, then polish."
+
+  - id: sim-023
+    type: choice
+    principles: [dive_deep, bias_for_action]
+    channel: dashboard
+    from: "Delivery Promise service dashboard"
+    subject: "Error rate elevated after config push"
+    context: |
+      A config push (v88) went out to the fleet an hour ago. The service-wide error rate has risen from
+      0.1% to about 2.5%, and customers are seeing "date unavailable" on some requests. You pull the
+      per-host breakdown.
+    exhibit: |
+      host     config_ver  requests  errors  error_rate
+      host-1   v88         12,040       11   0.09%
+      host-2   v88         11,870        9   0.08%
+      host-3   v88         12,110       14   0.12%
+      host-4   v88         11,960       10   0.08%
+      host-5   v88         12,005       12   0.10%
+      host-6   v88         11,930        8   0.07%
+      host-7   v87         11,980    2,310   19.28%
+      host-8   v88         12,020       13   0.11%
+    prompt: "What is the best next step?"
+    options:
+      - id: a
+        text: "Roll the whole fleet back to config v87, since the problem started with the v88 push."
+        key: 0
+        rationale: "The healthy hosts are on v88; the only failing host is still on v87, so rolling back would spread the problem."
+      - id: b
+        text: "Take host-7 out of the load balancer (or apply v88 to it) to stop the errors, then find out why the config push missed it."
+        key: 1
+        rationale: "Mitigates immediately by isolating the one outlier host, then investigates the root cause."
+      - id: c
+        text: "Read host-7's logs in detail to understand why the push failed before taking any action."
+        key: 0.25
+        rationale: "Correctly identifies host-7, but delays a simple, reversible mitigation while customers see errors."
+      - id: d
+        text: "Add more hosts to the fleet to absorb the errors."
+        key: 0
+        rationale: "The problem is one misconfigured host, not capacity; new hosts would not reduce its errors."
+    explanation: "Break a service-wide metric down by host, zone or version to find the outlier. Once the data points at a single cause, take the quick, reversible mitigation and then dig in."
+    takeaway: "Slice aggregate errors by host and version before acting, and isolate an outlier quickly rather than rolling back blindly."
+
+  - id: sim-024
+    type: mostleast
+    principles: [customer_obsession, backbone, earn_trust]
+    channel: meeting
+    from: "Ken Ito, SDE (Checkout team)"
+    subject: "Cross-team sync on estimate display"
+    context: |
+      In a cross-team meeting, Ken pushes hard: "Just always show the earliest possible delivery date.
+      Our data says earlier dates lift checkout conversion. Can you change the rounding this week?"
+      Your analysis last month showed that using the earliest possible date would miss the promised date
+      for about 12% of orders. Several people in the room nod along with Ken.
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Share the 12% missed-promise number, explain the impact on customers and support load, and suggest testing a delivery-date range or accuracy improvements on a small slice, measuring both conversion and on-time delivery."
+        key: 4
+        rationale: "Disagrees with data, keeps the customer at the centre, and offers a way to test Ken's goal without breaking promises."
+      - id: b
+        text: "Tell Ken that's a bad idea and move to the next agenda item."
+        key: 2
+        rationale: "Right conclusion but dismissive, without data or an alternative; it won't change minds."
+      - id: c
+        text: "Say you'll take it offline with Sofia and let her decide."
+        key: 2
+        rationale: "Involving the PM is reasonable, but it avoids sharing the data that bears directly on the decision."
+      - id: d
+        text: "Agree to change the rounding this week since the room supports it."
+        key: 1
+        rationale: "Does what the loudest voice wants and knowingly breaks promises to about 12% of customers."
+    explanation: "Customer Obsession means not trading customer trust for a short-term metric, and Backbone means saying so with data even when the room disagrees. Offering a measured experiment keeps it collaborative."
+    takeaway: "When pressure favours a metric over customers, bring your data, name the customer cost, and propose a measured test instead of giving in."
+
+  - id: sim-025
+    type: rate
+    principles: [learn_curious, are_right, earn_trust]
+    channel: doc
+    from: "Grace Obi, Principal Engineer"
+    subject: "Comment on your design doc"
+    context: |
+      Grace comments on your design for caching carrier-capacity data: "This doesn't handle the carrier
+      service being down for an extended period. What do customers see after the cache expires?" You
+      covered outages briefly in an appendix, but only for outages under five minutes.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Reply that outages are covered in the appendix."
+        key: 2
+        rationale: "Partly true but defensive; it doesn't engage with the longer-outage case she's actually raising."
+      - id: b
+        text: "Thank her, acknowledge the appendix only covers short outages, propose fallback behaviour for long outages, and ask her to review the update."
+        key: 4
+        rationale: "Admits the gap openly, fixes it, and invites her expertise."
+      - id: c
+        text: "Leave it; Dana already approved the design."
+        key: 1
+        rationale: "Ignores a valid customer-facing gap raised by a principal engineer."
+      - id: d
+        text: "Ask Grace for 15 minutes to understand the scenarios she's worried about before revising the doc."
+        key: 3
+        rationale: "Curious and respectful, but stops short of acknowledging the gap or proposing a fix."
+    explanation: "Being right a lot includes seeking out views that challenge yours and updating openly. Admitting a gap quickly earns more trust than defending a partial answer."
+    takeaway: "When a reviewer finds a gap, acknowledge exactly what you missed, propose a fix, and ask them to look again."
+
+  - id: sim-026
+    type: mostleast
+    principles: [ownership, highest_standards]
+    channel: doc
+    from: "On-call runbook"
+    subject: "Rollback steps in the runbook are out of date"
+    context: |
+      During a quiet on-call shift you notice the runbook's rollback section still references the old
+      deploy tool that the team retired two months ago. Priya wrote the runbook originally. Anyone who
+      follows it during an incident would lose time.
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Leave it; Priya owns the runbook and will update it when she gets to it."
+        key: 1
+        rationale: "Leaves a known incident hazard in place for the next on-call."
+      - id: b
+        text: "File a ticket assigned to Priya to update the runbook."
+        key: 3
+        rationale: "Makes sure it gets tracked, but pushes work to someone else that you could do now."
+      - id: c
+        text: "Update the rollback section myself using the current tool, test the steps on a non-production stage, and tell Priya and the team what changed."
+        key: 4
+        rationale: "Fixes a team-wide hazard, verifies it, and keeps the original author informed."
+      - id: d
+        text: "Post in the team chat that the runbook is out of date."
+        key: 2
+        rationale: "Raises awareness but leaves the fix to someone else."
+    explanation: "Ownership means acting on behalf of the whole team, not just your own code. Fixing it while keeping the author informed is both owning and respectful."
+    takeaway: "If you can fix a shared problem quickly and safely, fix it, verify it, and tell the owner rather than just reporting it."
+
+  - id: sim-027
+    type: choice
+    principles: [dive_deep, customer_obsession, highest_standards]
+    channel: dashboard
+    from: "Deployment pipeline"
+    subject: "Canary results for release 5.0"
+    context: |
+      Release 5.0 adds a call to fetch warehouse holiday calendars. It's running as a canary on 5% of
+      traffic. The service's latency SLO is p99 at or below 400ms. Marcus asks: "Errors look the same,
+      okay to promote to 100%?"
+    exhibit: |
+      metric          baseline (95%)   canary (5%)
+      error rate      0.38%            0.40%
+      p50 latency     120 ms           135 ms
+      p99 latency     300 ms           480 ms
+      cache hit       93%              93%
+    prompt: "What should you do with the canary?"
+    options:
+      - id: a
+        text: "Promote to 100%, since the error rate is effectively unchanged."
+        key: 0
+        rationale: "Ignores a p99 that breaches the SLO by 80ms."
+      - id: b
+        text: "Ramp to 50% to collect more data before deciding."
+        key: 0
+        rationale: "Exposes ten times more customers to a known SLO breach."
+      - id: c
+        text: "Keep the canary at 5% while investigating the new holiday-calendar call."
+        key: 0.25
+        rationale: "Correctly stops the rollout, but leaves 5% of customers on a version that breaches the SLO."
+      - id: d
+        text: "Stop the rollout and roll back the canary, because its p99 breaches the 400ms SLO; then investigate the added call."
+        key: 1
+        rationale: "Protects customers from a measured SLO breach, then finds the cause."
+    explanation: "Canary analysis must check every guardrail metric, not just errors. A clear SLO breach means stop and roll back, then investigate."
+    takeaway: "Judge a canary against every SLO, including tail latency, and roll back on a clear breach rather than holding or ramping."
+
+  - id: sim-028
+    type: rate
+    principles: [think_big, invent_simplify, deliver_results]
+    channel: ticket
+    from: "Sofia Alvarez, Product Manager"
+    subject: "Bug: estimates ignore holiday closure at the north warehouse"
+    context: |
+      Sofia files a bug: customers ordering from the north warehouse are getting dates that ignore its
+      holiday closure next week. While looking, you see warehouse holidays are hardcoded per warehouse in
+      three different places in the code, and the list is updated by hand each year. The inventory
+      service already publishes warehouse calendars.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Add the missing holiday for the north warehouse and close the bug."
+        key: 2
+        rationale: "Fixes the immediate bug but leaves the root cause that will produce the next one."
+      - id: b
+        text: "Refuse to patch the hardcoded list and insist the team first builds an integration with the inventory calendars."
+        key: 1
+        rationale: "Leaves customers seeing wrong dates next week in pursuit of the better long-term solution."
+      - id: c
+        text: "Patch the north warehouse now so next week's dates are right, then write a short proposal to replace the hardcoded lists with the inventory service's calendars, with the count of past holiday bugs as evidence."
+        key: 4
+        rationale: "Solves the customer problem now and proposes a simpler, scalable fix backed by data."
+      - id: d
+        text: "Fix the holiday lists for every warehouse in all three places."
+        key: 3
+        rationale: "More thorough than a single patch, but still keeps the hand-maintained duplication that causes these bugs."
+    explanation: "Think Big and Invent and Simplify mean seeing the systemic fix; Deliver Results means you still fix today's customer problem first."
+    takeaway: "Fix the customer issue now, then propose the systemic simplification with evidence; don't pick one at the expense of the other."
+
+  - id: sim-029
+    type: rank
+    principles: [ownership, customer_obsession, earn_trust]
+    channel: chat
+    from: "Dana Whitfield, Software Development Manager"
+    subject: "Your change caused wrong dates; next steps?"
+    context: |
+      You have just told Dana that your deploy this morning is showing a one-day-early date for orders
+      shipping to remote postal codes. Dana: "Thanks for flagging fast. Walk me through what you'll do,
+      in order."
+    prompt: "Rank these from what you should do FIRST (1) to LAST."
+    options:
+      - id: a
+        text: "Write a post-incident review covering root cause, impact and action items."
+        key: 3
+        rationale: "Done once customers are protected and affected orders are handled."
+      - id: b
+        text: "Roll back this morning's deploy."
+        key: 1
+        rationale: "Stops more customers seeing a wrong date immediately."
+      - id: c
+        text: "Implement the review's action items, such as a test for remote postal codes."
+        key: 4
+        rationale: "Prevention follows from the review's findings."
+      - id: d
+        text: "Identify the orders placed with a wrong date and give the list to Lena so support can contact those customers."
+        key: 2
+        rationale: "Takes care of customers already affected before moving on to analysis."
+    explanation: "After your own mistake: stop the harm, take care of affected customers, understand it, then prevent it."
+    takeaway: "After a mistake, sequence your response as stop the impact, help affected customers, write the review, then ship the prevention."
+
+  - id: sim-030
+    type: mostleast
+    principles: [frugality, hire_develop]
+    channel: chat
+    from: "Tom Becker, SDE Intern"
+    subject: "Can I buy a monitoring tool?"
+    context: |
+      Tom: "For my intern project I want to add a third-party monitoring tool, it's only $400/month and
+      the dashboards are really nice. Can you approve it?" You know the team's existing internal
+      dashboards can show the same metrics with a bit of setup.
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Approve it; $400 a month is small and it'll make him happy."
+        key: 2
+        rationale: "Spends recurring money on a duplicate tool and misses a teaching moment."
+      - id: b
+        text: "Show him how to build the same view on our existing dashboards, explain why we avoid duplicate tools, and say that if he finds a real gap he can write up the case."
+        key: 4
+        rationale: "Frugal, teaches him the existing tooling, and leaves room for a data-backed case."
+      - id: c
+        text: "Reply in the team channel that buying tools for an intern project is a waste of money."
+        key: 1
+        rationale: "Publicly discourages a junior teammate and teaches nothing."
+      - id: d
+        text: "Tell him to check whether the existing dashboards cover his needs before asking again."
+        key: 3
+        rationale: "Points to the frugal answer but leaves him to figure it out alone."
+    explanation: "Frugality is about doing more with what you have; developing people means showing them how. Both are served by teaching the existing tool."
+    takeaway: "When someone asks to spend on a duplicate tool, show them how to meet the need with what exists and explain why."
+
+  - id: sim-031
+    type: rate
+    principles: [earn_trust, broad_responsibility, bias_for_action]
+    channel: chat
+    from: "Ken Ito, SDE (Checkout team)"
+    subject: "Direct database access?"
+    context: |
+      Ken: "We're blocked on a report for our launch review on Friday. Could you just give our team read
+      access to your estimates database? We'd only query it a few times." The database holds customer
+      postal codes, and access is normally reviewed by Priya as the data owner. There is a daily bulk
+      export that covers most of what Ken's team needs.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Grant his team read access right away; it's only for a few queries."
+        key: 1
+        rationale: "Bypasses the data-access review for a database with customer data."
+      - id: b
+        text: "Tell Ken no; his team will need to wait for an API we may build next quarter."
+        key: 2
+        rationale: "Protects the data but ignores his Friday deadline and the existing export."
+      - id: c
+        text: "Send Ken the daily bulk export now, which covers most of his needs, and ask Priya today about anything else he needs from the database."
+        key: 3
+        rationale: "Unblocks most of the work immediately while respecting the data-owner review, though it doesn't fully solve his problem yet."
+      - id: d
+        text: "Forward his message to Dana and ask her to decide."
+        key: 2
+        rationale: "Escalates a question that the existing export and the data owner can handle."
+    explanation: "Helping a partner team quickly is good, but not by bypassing controls on customer data. Unblocking with what you already have while following the access process serves both."
+    takeaway: "When asked for shortcut access to customer data, unblock with what already exists and route the rest through the owner's review."
+
+  - id: sim-032
+    type: choice
+    principles: [frugality, dive_deep]
+    channel: dashboard
+    from: "Team cost dashboard"
+    subject: "Daily cost alarm"
+    context: |
+      A cost alarm fires: the service's daily cost has more than doubled this week. You pull the
+      breakdown by component.
+    exhibit: |
+      component        Mon     Tue     Wed     Thu     notes
+      compute          $410    $415    $412    $418
+      cache            $220    $220    $220    $220
+      log storage      $95     $96     $780    $790    v3.9 deployed Wed 09:00 (sets LOG_LEVEL=DEBUG for troubleshooting)
+      database         $160    $158    $161    $163
+      requests/day     41M     41M     42M     41M
+    prompt: "What is the most likely cause, and the right fix?"
+    options:
+      - id: a
+        text: "Traffic growth is driving up costs; plan for more capacity."
+        key: 0
+        rationale: "Requests per day are flat."
+      - id: b
+        text: "v3.9 left the log level at DEBUG, increasing log volume about eightfold; set it back to INFO through config and add an alarm on log volume."
+        key: 1
+        rationale: "The only component that changed jumped on Wednesday, exactly when v3.9 set DEBUG logging."
+      - id: c
+        text: "Shorten the log retention period to cut storage costs."
+        key: 0.25
+        rationale: "Reduces the bill but treats the symptom and loses log history; the cause is the DEBUG level."
+      - id: d
+        text: "The cache is oversized; shrink it."
+        key: 0
+        rationale: "Cache cost is flat all week."
+    explanation: "Break a cost spike down by component and line it up with changes. The fix should target the cause, not trim the symptom."
+    takeaway: "For a cost spike, find which component moved and what changed at that moment, then fix that cause."
+
+  - id: sim-033
+    type: mostleast
+    principles: [backbone, earn_trust, deliver_results]
+    channel: chat
+    from: "Marcus Lee, SDE"
+    subject: "Backup plan?"
+    context: |
+      Last week you and Marcus disagreed with Grace's caching design in review. After discussion, Dana
+      and Grace decided to go with Grace's design, with a checkpoint in four weeks to review latency
+      data. Marcus messages you: "I still think ours is better. Want to quietly build it on the side as
+      a backup, in case hers fails?"
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Agree; having a backup is just good engineering."
+        key: 1
+        rationale: "Undermines a decision the team made openly and splits effort in secret."
+      - id: b
+        text: "Commit to Grace's design but keep re-raising the same objection at every standup."
+        key: 2
+        rationale: "Says yes in name only and keeps relitigating a closed decision without new data."
+      - id: c
+        text: "Decline, and suggest Marcus write up any new data he has for Grace."
+        key: 3
+        rationale: "Right direction, but doesn't affirm your own commitment or the agreed checkpoint."
+      - id: d
+        text: "Decline; we disagreed and the decision was made, so I'll commit fully to making Grace's design work and help make sure the four-week checkpoint has the latency data we'd need to revisit it."
+        key: 4
+        rationale: "Disagree and commit: fully supports the decision while making sure the agreed checkpoint can catch problems."
+    explanation: "Disagree and commit means once a decision is made, you put your full effort behind it. New concerns go through the agreed checkpoint with data, not through a shadow project."
+    takeaway: "After you've disagreed and lost, commit wholeheartedly and channel concerns into the agreed review point with data."
+
+  - id: sim-034
+    type: rate
+    principles: [learn_curious, dive_deep]
+    channel: ticket
+    from: "Dana Whitfield, Software Development Manager"
+    subject: "New task: use carrier pickup windows in estimates"
+    context: |
+      Dana assigns you a task to factor carrier pickup windows into the estimate. You have never worked
+      with the carrier-capacity service, which is owned by another team, and you don't yet understand
+      how its pickup-window data works. The task is due in two weeks.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Read the carrier-capacity service's docs and API code, try a few calls in a test environment, ask their on-call two or three targeted questions, and write up notes for the team."
+        key: 4
+        rationale: "Learns the system first-hand, asks focused questions, and leaves knowledge behind for others."
+      - id: b
+        text: "Infer how pickup windows work from the field names in the API response and start coding."
+        key: 1
+        rationale: "Guessing at another team's semantics is a common source of wrong customer-facing dates."
+      - id: c
+        text: "Ask Priya to explain the carrier-capacity service to me from scratch."
+        key: 2
+        rationale: "Uses a senior engineer's time for what you could learn first yourself, and she isn't the owner."
+      - id: d
+        text: "After reading their docs, ask the carrier-capacity team for a 30-minute walkthrough of pickup windows, bringing my specific open questions."
+        key: 4
+        rationale: "Does the homework first, then learns directly from the owners with focused questions."
+    explanation: "Learn and Be Curious plus Dive Deep: learn unfamiliar systems at the source, do your own homework first, and confirm semantics with the owners rather than guessing."
+    takeaway: "Before building on a system you don't know, read its docs and code, then confirm your understanding with its owners using specific questions."
+
+  - id: sim-035
+    type: rank
+    principles: [customer_obsession, bias_for_action]
+    channel: dashboard
+    from: "Alarm dashboard"
+    subject: "Four open alarms at the start of your on-call shift"
+    context: |
+      You start your on-call shift and see four open alarms. You'll work them one at a time.
+    prompt: "Rank these from what you should do FIRST (1) to LAST."
+    options:
+      - id: a
+        text: "Cache hit rate has been slowly declining for three days, no customer impact yet."
+        key: 2
+        rationale: "A leading indicator of future customer impact; worth looking at soon."
+      - id: b
+        text: "A widget on the team's internal dashboard is showing no data."
+        key: 4
+        rationale: "Internal convenience only; no customer impact."
+      - id: c
+        text: "Checkout is receiving errors for 5% of estimate requests."
+        key: 1
+        rationale: "Active customer impact on the checkout path."
+      - id: d
+        text: "Disk usage on one host is at 70%, growing about 1% per week."
+        key: 3
+        rationale: "Weeks of headroom; schedule it, but it isn't urgent."
+    explanation: "Triage by current customer impact first, then by how soon a trend will become customer impact, then internal issues."
+    takeaway: "Work alarms in order of live customer impact, then trends approaching impact, then internal-only problems."
+
+  - id: sim-036
+    type: choice
+    principles: [highest_standards, hire_develop]
+    channel: code_review
+    from: "Tom Becker, SDE Intern"
+    subject: "CR: show per-item estimates in the cart"
+    context: |
+      Tom asks you to review his first production change: "This shows the delivery date next to each
+      item in the cart. Works great locally with my 3-item test cart!" Carts can hold up to 50 items.
+      The inventory service offers get_availability(sku) and get_availability_batch(skus), each with a
+      p50 of about 40ms. The cart page's latency budget is 300ms.
+    exhibit: |
+      def cart_estimates(cart):
+          results = {}
+          for item in cart.items:
+              avail = inventory.get_availability(item.sku)
+              results[item.sku] = compute_estimate(item, avail)
+          return results
+    prompt: "Which review comment is the most important to leave?"
+    options:
+      - id: a
+        text: "Rename results to estimates_by_sku for clarity."
+        key: 0
+        rationale: "A naming nit that misses the latency problem."
+      - id: b
+        text: "Add a log line for each inventory call so we can debug it in production."
+        key: 0
+        rationale: "Would add up to 50 log lines per request without fixing anything."
+      - id: c
+        text: "Consider caching the inventory responses to speed this up."
+        key: 0.25
+        rationale: "Could help on repeat views, but the first view of a large cart would still make up to 50 sequential calls."
+      - id: d
+        text: "This makes one sequential call per item, so a 50-item cart takes about 2 seconds against a 300ms budget; use get_availability_batch with all the SKUs in one call, and add a test with a large cart."
+        key: 1
+        rationale: "Identifies the scaling problem with numbers, points to the batch API, and teaches him to test at realistic sizes."
+    explanation: "Review for behaviour at realistic scale, not just the happy path. Explaining the arithmetic teaches a junior engineer how to spot it next time."
+    takeaway: "In reviews, check loops that call remote services against the maximum input size and the latency budget, and point to batch APIs."
+
+  - id: sim-037
+    type: mostleast
+    principles: [best_employer, earn_trust]
+    channel: meeting
+    from: "Team standup"
+    subject: "Marcus snaps in standup"
+    context: |
+      In standup, Marcus snaps at Tom over a minor question, then apologises curtly. You know Marcus has
+      covered on-call for three weeks in a row because others swapped out, and he's been answering pages
+      most nights.
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Give Marcus some space and avoid him for a few days."
+        key: 2
+        rationale: "Avoids making it worse but does nothing about the cause, or for Tom."
+      - id: b
+        text: "Offer to take Marcus's next on-call shift."
+        key: 3
+        rationale: "Directly relieves the immediate burden but doesn't fix the imbalance that caused it or check on Tom."
+      - id: c
+        text: "Tell Dana that Marcus was rude to the intern and should be spoken to."
+        key: 1
+        rationale: "Treats a symptom of burnout as a conduct issue and ignores the cause."
+      - id: d
+        text: "Check in privately with Marcus, offer to take a shift, and raise the on-call imbalance with Dana so the rotation gets fixed; also check in with Tom."
+        key: 4
+        rationale: "Cares for the person, relieves the load, fixes the root cause, and looks after the person who was hurt."
+    explanation: "Striving to be Earth's best employer starts with noticing when teammates are overloaded and fixing the system that overloaded them, while looking after everyone affected."
+    takeaway: "When a teammate is burning out, check in privately, help with the load, and raise the structural cause with your manager."
+
+  - id: sim-038
+    type: rate
+    principles: [deliver_results, ownership]
+    channel: email
+    from: "Inventory team ticket queue"
+    subject: "Your request: expose warehouse_cutoff field (no response, 14 days)"
+    context: |
+      Your feature launches in three weeks and needs the inventory service to expose a warehouse_cutoff
+      field. You filed a ticket with the inventory team two weeks ago. It has had no response. Without
+      the field, the launch can't happen.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Keep waiting; the ticket is filed and it's their responsibility now."
+        key: 1
+        rationale: "Puts a launch at risk while treating the dependency as someone else's problem."
+      - id: b
+        text: "Reach out directly to the inventory team's on-call or manager with the specific ask, a proposed minimal API change, and the launch date; tell Dana; and start on a fallback plan."
+        key: 4
+        rationale: "Owns the dependency, makes it easy for the other team to say yes, keeps the manager informed, and reduces risk."
+      - id: c
+        text: "Read the field directly from the inventory team's database, which I can technically query."
+        key: 1
+        rationale: "Bypasses the owning team and creates a hidden, fragile coupling to their internals."
+      - id: d
+        text: "Ask Dana to escalate with the inventory team, giving her the context and the launch date."
+        key: 3
+        rationale: "A reasonable escalation with context, but it hands off what you could first try to resolve directly."
+    explanation: "Owning a deliverable means owning its dependencies. Make the ask concrete and easy to accept, escalate with context when needed, and have a fallback."
+    takeaway: "When a cross-team dependency stalls, contact the owners directly with a concrete proposal and deadline, keep your manager informed, and plan a fallback."
+
+  - id: sim-039
+    type: choice
+    principles: [dive_deep, are_right]
+    channel: dashboard
+    from: "Estimate accuracy dashboard"
+    subject: "On-time rate alarm: central region"
+    context: |
+      An alarm fires on the on-time rate (orders delivered by the promised date). No code was deployed to
+      the estimate service this week.
+    exhibit: |
+      region    on_time% last week   on_time% today   carrier_feed_last_update   orders/day
+      west      96%                  96%              8 min ago                  410,000
+      central   95%                  81%              3 days ago                 380,000
+      east      96%                  95%              6 min ago                  455,000
+    prompt: "What is the most likely root cause?"
+    options:
+      - id: a
+        text: "A bug in the estimate algorithm is producing dates that are too early."
+        key: 0
+        rationale: "An algorithm bug would affect all regions, and nothing was deployed this week."
+      - id: b
+        text: "Order volume in the central region spiked and overwhelmed carriers."
+        key: 0
+        rationale: "Central's order volume is in line with the other regions."
+      - id: c
+        text: "The carrier-capacity feed for the central region stopped updating three days ago, so estimates there are based on stale capacity data."
+        key: 1
+        rationale: "Only central is affected, and only central's feed is stale, by exactly the window of the drop."
+      - id: d
+        text: "Last week's deploy of the estimate service introduced a regression."
+        key: 0
+        rationale: "The context says nothing was deployed this week, and other regions are unaffected."
+    explanation: "When only one segment regresses, look for the input that differs only for that segment. Rule out causes that would hit every region."
+    takeaway: "When one region or segment degrades, compare its inputs against the healthy ones; stale data feeds are a common culprit."
+
+  - id: sim-040
+    type: rank
+    principles: [frugality, dive_deep, ownership]
+    channel: email
+    from: "Finance partner"
+    subject: "Your service's bill jumped this month"
+    context: |
+      A finance partner emails that your service's cloud bill is up 45% this month and asks what
+      happened. You haven't looked into it yet.
+    prompt: "Rank these from what you should do FIRST (1) to LAST."
+    options:
+      - id: a
+        text: "Correlate the jump with deploys and config changes around the time it started."
+        key: 2
+        rationale: "Once you know which component moved and when, find what changed then."
+      - id: b
+        text: "Share findings with the team and finance, and add a cost alarm so a jump like this is caught in days, not at month end."
+        key: 4
+        rationale: "Closes the loop and prevents a repeat."
+      - id: c
+        text: "Break the bill down by component and day to see what increased and when."
+        key: 1
+        rationale: "Locate the cost before guessing at the cause."
+      - id: d
+        text: "Apply a reversible fix for the cause, such as reverting the config change, through the normal deploy process."
+        key: 3
+        rationale: "Fix once the cause is confirmed, using a safe path."
+    explanation: "Cost problems are debugged like outages: locate, correlate, fix, then prevent. Skipping the data step leads to cutting the wrong thing."
+    takeaway: "For an unexpected bill, break it down by component, correlate with changes, fix the cause, then add an alarm."
+
+  - id: sim-041
+    type: rate
+    principles: [earn_trust, are_right]
+    channel: ticket
+    from: "Ken Ito, SDE (Checkout team)"
+    subject: "Bug: estimate API returns the wrong date"
+    context: |
+      Ken files a high-priority bug against your team: "Your API returns the wrong date for evening
+      orders." You investigate and find your API correctly returns times in UTC as documented, but
+      Checkout's client parses them as local time, so evening orders appear a day off. Several other
+      teams use the same API without problems.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Close the ticket as 'not our bug'."
+        key: 1
+        rationale: "Probably correct on the facts but leaves Ken stuck and customers seeing wrong dates."
+      - id: b
+        text: "Reply with the evidence, showing the UTC value our API returns and where their client parses it as local time."
+        key: 3
+        rationale: "Clear, factual and non-blaming, but stops short of helping get the customer problem fixed."
+      - id: c
+        text: "Change our API to return local time so Checkout's parsing works."
+        key: 1
+        rationale: "Would break every other client that correctly expects UTC."
+      - id: d
+        text: "Reply with the evidence and the line in their client causing it, offer to pair with Ken on the fix, and add a clearer note about UTC to our API docs."
+        key: 4
+        rationale: "Resolves the disagreement with data, helps fix the customer problem, and improves the docs that allowed the mistake."
+    explanation: "When another team blames your service wrongly, settle it with evidence, without blame, and still help get the customer outcome fixed."
+    takeaway: "If the bug is on their side, show the evidence kindly, help them fix it, and close any doc gap that contributed."
+
+  - id: sim-042
+    type: mostleast
+    principles: [think_big, customer_obsession, invent_simplify]
+    channel: email
+    from: "Grace Obi, Principal Engineer"
+    subject: "Ideas for next year's roadmap?"
+    context: |
+      Grace emails the team: "I'm collecting ideas for next year. What could make delivery estimates
+      meaningfully better for customers? Rough ideas welcome, even from newer folks." You've noticed our
+      estimates use the same padding for every region, even though on-time rates vary widely by region.
+    prompt: "Which response is MOST effective, and which is LEAST effective?"
+    options:
+      - id: a
+        text: "Suggest a list of small UI polish items for the estimate display."
+        key: 2
+        rationale: "Contributes, but these are incremental and don't address accuracy."
+      - id: b
+        text: "Propose rebuilding the whole service on a new platform, since the current one is old."
+        key: 1
+        rationale: "A big change with no link to a customer problem or any data."
+      - id: c
+        text: "Propose using actual delivery outcomes to calibrate padding per region and carrier, with a rough estimate of how many broken promises it could prevent and a small first experiment in one region."
+        key: 4
+        rationale: "A bold, customer-centred idea grounded in data, with a simple, low-risk first step."
+      - id: d
+        text: "Don't reply; I'm too new to have useful roadmap ideas."
+        key: 2
+        rationale: "Misses an explicit invitation; new eyes often spot what others have stopped seeing."
+    explanation: "Think Big means proposing a bold direction that serves customers, and Invent and Simplify means grounding it in data with a small first step. Being new is not a reason to stay quiet."
+    takeaway: "When asked for big ideas, start from a customer problem in the data, propose a bold fix, and pair it with a small experiment."
+
+  - id: sim-043
+    type: rate
+    principles: [are_right, dive_deep, backbone]
+    channel: chat
+    from: "Sofia Alvarez, Product Manager"
+    subject: "Ship the new estimate model today?"
+    context: |
+      Sofia: "The new estimate model is showing +0.3% conversion after two days at 10% traffic! On-time
+      rate looks the same. Can we ship it to 100% today?" The experiment plan the team agreed on called
+      for two weeks to reach statistical significance, and the conversion result's confidence interval
+      currently includes zero.
+    prompt: "How effective is each of these responses?"
+    options:
+      - id: a
+        text: "Ship to 100% today; the early result is positive and on-time rate is stable."
+        key: 1
+        rationale: "Acts on a result that may be noise, abandoning the agreed plan."
+      - id: b
+        text: "Tell Sofia that two days isn't enough data, the experiment will run its full two weeks, and there's nothing more to discuss."
+        key: 3
+        rationale: "Right on the data and holds the line, but dismissive; it doesn't explain the interval or engage with her goal."
+      - id: c
+        text: "Compromise and ship to 50% today."
+        key: 2
+        rationale: "Splits the difference without a data reason, exposing many more customers to an unproven model."
+      - id: d
+        text: "Ask Grace to decide so it isn't a conflict between me and Sofia."
+        key: 2
+        rationale: "Escalates a question the agreed experiment plan already answers."
+    explanation: "Being right a lot means respecting statistical evidence, especially when an early result is exciting. Backbone means holding to the agreed plan; the best responses also explain the data to win agreement."
+    takeaway: "Don't ship on an early, non-significant result; hold to the agreed test plan, and explain the confidence interval rather than just saying no."
+
+  - id: sim-044
+    type: rank
+    principles: [highest_standards, deliver_results, bias_for_action]
+    channel: meeting
+    from: "Launch checklist"
+    subject: "Launching the delivery-range feature"
+    context: |
+      Launch day for the delivery-range feature, which is behind a feature flag. Sofia has a launch
+      announcement ready to send.
+    prompt: "Rank these from what you should do FIRST (1) to LAST."
+    options:
+      - id: a
+        text: "Ramp the flag to 100% of traffic."
+        key: 4
+        rationale: "Only after the canary looks healthy."
+      - id: b
+        text: "Enable the flag for 1% of traffic."
+        key: 2
+        rationale: "Start with a small, reversible exposure."
+      - id: c
+        text: "Confirm the rollback path works by toggling the flag off and on in a pre-production stage."
+        key: 1
+        rationale: "Make sure you can undo before you expose any customer."
+      - id: d
+        text: "Compare the 1% cohort's latency, errors and estimate accuracy against the rest of traffic."
+        key: 3
+        rationale: "Decide on data whether it's safe to ramp."
+      - id: e
+        text: "Let Sofia send the launch announcement."
+        key: 5
+        rationale: "Announce once the feature is actually live for everyone."
+    explanation: "A safe launch is a sequence of reversible steps: confirm you can roll back, expose a little, measure, ramp, then announce."
+    takeaway: "Launch by verifying rollback, canarying small, measuring, ramping, and only then announcing."

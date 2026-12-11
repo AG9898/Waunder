@@ -1,0 +1,888 @@
+# Work Style Survey practice bank. Personality-style items keyed to the leadership principles.
+# Pairs: answer on a Strongly A / Somewhat A / Somewhat B / Strongly B scale.
+# Likert: answer on a Strongly disagree .. Strongly agree scale.
+# aligned: none and impression: true items carry no principle alignment.
+version: 1
+sections:
+  - id: sde
+    title: "Work Style Survey: Software Development"
+    intro: "Each item describes how software engineers approach their work. Choose the option that best describes you; there are no right or wrong answers, so answer honestly and do not overthink it."
+    item_count: 20
+  - id: general
+    title: "Work Style Survey: General"
+    intro: "The following statements describe different ways of working. For each item, indicate which statement is more like you, or how much you agree, based on how you actually behave at work."
+    item_count: 24
+items:
+  # ---------------------------------------------------------------- sde
+  - id: wsp-sde-001
+    section: sde
+    type: pair
+    a: "I add tests only where the code feels risky to me."
+    b: "I write tests for edge cases even when the change looks trivial."
+    aligned: b
+    principles: [highest_standards]
+    consistency_group: sde-testing-rigor
+    note: "A high bar treats \"trivial\" changes as the classic source of regressions; judging risk by feel is how defects reach customers."
+    takeaway: "Frame testing as part of the definition of done, not a risk-weighted extra."
+  - id: wsp-sde-002
+    section: sde
+    type: likert
+    text: "If manual testing passes, automated tests for a small fix are usually overkill."
+    direction: negative
+    principles: [highest_standards]
+    consistency_group: sde-testing-rigor
+    impression: false
+    note: "Agreeing signals a bar that drops when the change is small. Automated tests protect the fix from future regressions, which manual checks cannot."
+    takeaway: "Disagree: a small fix still deserves a test that keeps it fixed."
+  - id: wsp-sde-003
+    section: sde
+    type: pair
+    a: "I hold a release until every rough edge is polished."
+    b: "I ship a solid first version and iterate on feedback."
+    aligned: b
+    principles: [bias_for_action, deliver_results]
+    consistency_group: sde-ship-vs-polish
+    note: "Speed matters and most releases are reversible; real usage teaches more than extra polish. Quality still matters, but perfectionism delays customer value."
+    takeaway: "Polish that blocks shipping reads as low urgency; prefer iterate-in-production when it is safe."
+  - id: wsp-sde-004
+    section: sde
+    type: likert
+    text: "I am comfortable releasing a working feature behind a flag before it is perfect."
+    direction: positive
+    principles: [bias_for_action]
+    consistency_group: sde-ship-vs-polish
+    impression: false
+    note: "Feature flags make a release reversible, which is exactly where calculated risk-taking is rewarded."
+    takeaway: "Agree: reversible launches are the place to move fast."
+  - id: wsp-sde-005
+    section: sde
+    type: pair
+    a: "I start building on a reasonable assumption and correct it later."
+    b: "I wait until requirements are fully clarified before coding."
+    aligned: a
+    principles: [bias_for_action]
+    consistency_group: sde-ambiguity
+    note: "Engineers are expected to make progress through ambiguity, documenting assumptions and adjusting, rather than stalling for complete clarity."
+    takeaway: "Show that ambiguity prompts you to act and validate, not to wait."
+  - id: wsp-sde-006
+    section: sde
+    type: likert
+    text: "Starting implementation before requirements are settled usually wastes effort."
+    direction: negative
+    principles: [bias_for_action, are_right]
+    consistency_group: sde-ambiguity
+    impression: false
+    note: "Agreeing implies you prefer waiting over learning by building. Early prototypes often surface the very questions that settle requirements."
+    takeaway: "Disagree: early building with explicit assumptions is how ambiguity gets resolved."
+  - id: wsp-sde-007
+    section: sde
+    type: pair
+    a: "Once an alert clears, I move on to my planned work."
+    b: "After an alert clears, I keep digging until I know why it fired."
+    aligned: b
+    principles: [dive_deep]
+    consistency_group: sde-root-cause
+    note: "An alert that clears on its own is unexplained risk; root-causing it prevents a repeat at a worse moment."
+    takeaway: "Treat a self-resolving alert as unfinished business, not a win."
+  - id: wsp-sde-008
+    section: sde
+    type: likert
+    text: "A restart that fixes the problem is a good enough resolution for most incidents."
+    direction: negative
+    principles: [dive_deep]
+    consistency_group: sde-root-cause
+    impression: false
+    note: "A restart mitigates; it does not explain. The principles reward finding the underlying cause after mitigation."
+    takeaway: "Disagree: mitigate first, then find the root cause."
+  - id: wsp-sde-009
+    section: sde
+    type: pair
+    a: "I read the raw logs and metrics myself."
+    b: "I rely on a teammate's summary of the logs to save time."
+    aligned: a
+    principles: [dive_deep]
+    consistency_group: sde-root-cause
+    note: "Staying close to the data and checking it first-hand is how anecdotes and summaries get audited."
+    takeaway: "Prefer first-hand data; summaries are where details get lost."
+  - id: wsp-sde-010
+    section: sde
+    type: pair
+    a: "In code review I raise design concerns even when the author is senior."
+    b: "In code review I defer to senior authors on design and focus on details."
+    aligned: a
+    principles: [backbone]
+    consistency_group: sde-review-pushback
+    note: "Respectful challenge is expected regardless of seniority; deferring by rank lets avoidable design flaws through."
+    takeaway: "Seniority is not a reason to stay quiet on a real concern."
+  - id: wsp-sde-011
+    section: sde
+    type: likert
+    text: "I approve a pull request I have doubts about if the team needs it merged today."
+    direction: negative
+    principles: [backbone, highest_standards]
+    consistency_group: sde-review-pushback
+    impression: false
+    note: "Approving despite doubts trades the bar for social convenience. The aligned behaviour is to voice the doubt, then commit to a decision."
+    takeaway: "Disagree: raise the doubt; urgency is a reason to discuss fast, not to rubber-stamp."
+  - id: wsp-sde-012
+    section: sde
+    type: pair
+    a: "When another team's service breaks mine, I file a ticket and wait for their fix."
+    b: "When another team's service breaks mine, I help diagnose it and propose a fix."
+    aligned: b
+    principles: [ownership]
+    consistency_group: sde-own-incidents
+    note: "Owners act on behalf of the whole system, not just their own code; waiting on a ticket leaves customers impacted."
+    takeaway: "Show that the problem stays yours until customers are unblocked, whoever owns the code."
+  - id: wsp-sde-013
+    section: sde
+    type: likert
+    text: "I consider problems in code I did not write to be partly my responsibility."
+    direction: positive
+    principles: [ownership]
+    consistency_group: sde-own-incidents
+    impression: false
+    note: "Owners never say \"that's not my job\"; responsibility extends beyond the boundaries of your own components."
+    takeaway: "Agree: shared code is still your concern."
+  - id: wsp-sde-014
+    section: sde
+    type: pair
+    a: "I measure success by whether the feature matches the spec."
+    b: "I measure success by whether the feature solves the user's problem."
+    aligned: b
+    principles: [customer_obsession]
+    consistency_group: sde-customer-impact
+    note: "The spec is a proxy; the customer outcome is the goal. Meeting a wrong spec is not success."
+    takeaway: "Tie your definition of success to customer outcomes, not documents."
+  - id: wsp-sde-015
+    section: sde
+    type: likert
+    text: "Latency that users barely notice is not worth engineering time."
+    direction: negative
+    principles: [customer_obsession]
+    consistency_group: sde-customer-impact
+    impression: false
+    note: "Small latency costs compound across many customers and are a known driver of engagement; obsessing over the customer experience includes the small things."
+    takeaway: "Disagree: small customer-facing costs at scale are big costs."
+  - id: wsp-sde-016
+    section: sde
+    type: pair
+    a: "I tell the team right away when my change caused an outage."
+    b: "I fix my mistake quietly first so I do not cause alarm."
+    aligned: a
+    principles: [earn_trust]
+    consistency_group: sde-admit-bugs
+    note: "Trust is earned by being vocally self-critical; quiet fixes hide information others need for mitigation."
+    takeaway: "Surface your own mistakes immediately; the quiet route reads as concealment."
+  - id: wsp-sde-017
+    section: sde
+    type: likert
+    text: "I would rather not mention a bug I introduced if it has already been fixed."
+    direction: negative
+    principles: [earn_trust]
+    consistency_group: sde-admit-bugs
+    impression: false
+    note: "Disclosing fixed bugs still matters: it lets others check for related damage and shows candour about your own errors."
+    takeaway: "Disagree: being open about your own bugs is how trust is built."
+  - id: wsp-sde-018
+    section: sde
+    type: pair
+    a: "I add new infrastructure when it makes the design more robust."
+    b: "I remove complexity before I add new infrastructure."
+    aligned: b
+    principles: [invent_simplify, frugality]
+    consistency_group: sde-simplify
+    note: "Simplification and doing more with less are rewarded over growing the system; every new component is a long-term operational cost."
+    takeaway: "Lead with simplification; added infrastructure should be the last resort."
+  - id: wsp-sde-019
+    section: sde
+    type: likert
+    text: "I look for ways to cut infrastructure cost even when nobody is asking."
+    direction: positive
+    principles: [frugality]
+    consistency_group: sde-simplify
+    impression: false
+    note: "Treating resources as your own money, unprompted, is the behaviour constraint-driven cultures reward."
+    takeaway: "Agree: cost awareness should not need a request."
+  - id: wsp-sde-020
+    section: sde
+    type: pair
+    a: "I pay down tech debt when it is slowing the team, even mid-project."
+    b: "I save tech debt for a dedicated cleanup sprint so features stay on schedule."
+    aligned: a
+    principles: [ownership, highest_standards]
+    consistency_group: sde-tech-debt
+    note: "Owners think long term and do not defer known problems that are already taxing delivery; cleanup sprints are often cancelled."
+    takeaway: "Show you treat debt that is hurting the team as current work."
+  - id: wsp-sde-021
+    section: sde
+    type: likert
+    text: "Known shortcuts can stay in the code indefinitely as long as nothing is breaking."
+    direction: negative
+    principles: [ownership, highest_standards]
+    consistency_group: sde-tech-debt
+    impression: false
+    note: "Agreeing signals short-term thinking; owners do not let known defects linger just because they have not failed yet."
+    takeaway: "Disagree: a known shortcut is a liability with a due date."
+  - id: wsp-sde-022
+    section: sde
+    type: pair
+    a: "I stick with tools I know well so I deliver reliably."
+    b: "I regularly try unfamiliar tools to see if they solve problems better."
+    aligned: b
+    principles: [learn_curious]
+    consistency_group: sde-learning
+    note: "Curiosity and continual learning are rewarded; reliability matters, but never stretching narrows your options."
+    takeaway: "Show that you actively explore beyond your comfort zone."
+  - id: wsp-sde-023
+    section: sde
+    type: likert
+    text: "I spend time each week learning something outside my current project."
+    direction: positive
+    principles: [learn_curious]
+    consistency_group: sde-learning
+    impression: false
+    note: "Self-driven learning beyond immediate needs is the core of curiosity."
+    takeaway: "Agree: learning should be a habit, not a reaction."
+  - id: wsp-sde-024
+    section: sde
+    type: pair
+    a: "I write runbooks so others can operate my service without me."
+    b: "I keep docs light because the code itself should explain the service."
+    aligned: a
+    principles: [ownership]
+    note: "Owners make their service operable by the whole team, including at 3 a.m.; code does not explain operational procedure."
+    takeaway: "Value documentation that lets others operate your work."
+  - id: wsp-sde-025
+    section: sde
+    type: pair
+    a: "When a bug is hard to reproduce, I build a reliable repro before changing code."
+    b: "When a bug is hard to reproduce, I try likely fixes and watch whether reports stop."
+    aligned: a
+    principles: [dive_deep]
+    note: "Guess-and-watch fixes leave you unsure what changed; a repro proves the cause and the fix."
+    takeaway: "Prefer proving the cause over hoping a guess worked."
+  - id: wsp-sde-026
+    section: sde
+    type: pair
+    a: "On call, I escalate quickly when I am stuck."
+    b: "On call, I keep working a problem alone so I do not wake others."
+    aligned: a
+    principles: [customer_obsession, deliver_results]
+    note: "Customer impact outweighs personal pride or teammates' sleep; fast escalation shortens outages."
+    takeaway: "Customer impact justifies escalating; working alone to be polite is not the priority."
+  - id: wsp-sde-027
+    section: sde
+    type: pair
+    a: "I review my service's dashboards even when nothing is alerting."
+    b: "I trust the alarms to tell me when my service needs attention."
+    aligned: a
+    principles: [dive_deep, ownership]
+    note: "Alarms only catch what was anticipated; regular metric reviews surface slow drifts and gaps in monitoring."
+    takeaway: "Inspect your metrics proactively; alarms are a floor, not a ceiling."
+  - id: wsp-sde-028
+    section: sde
+    type: pair
+    a: "I set up alarms on key metrics before a feature launches."
+    b: "I add monitoring once real traffic shows what matters."
+    aligned: a
+    principles: [highest_standards, dive_deep]
+    note: "Launching blind means the first signal of a problem comes from customers; operational readiness is part of the bar."
+    takeaway: "Monitoring is a launch requirement, not a follow-up."
+  - id: wsp-sde-029
+    section: sde
+    type: pair
+    a: "When a deadline slips, I cut scope to ship the core on time."
+    b: "When a deadline slips, I ask for more time to deliver everything."
+    aligned: a
+    principles: [deliver_results]
+    consistency_group: sde-deadlines
+    note: "Delivering the key inputs on time, then iterating, beats a late complete release in most cases."
+    takeaway: "Show you protect delivery by trimming scope, not by moving dates."
+  - id: wsp-sde-030
+    section: sde
+    type: likert
+    text: "A late, complete release is better than an on-time release with reduced scope."
+    direction: negative
+    principles: [deliver_results]
+    consistency_group: sde-deadlines
+    impression: false
+    note: "Agreeing prioritises completeness over delivery; the profile favours shipping the core and following up."
+    takeaway: "Disagree: ship the core on time and iterate."
+  - id: wsp-sde-031
+    section: sde
+    type: pair
+    a: "I design for today's load and revisit when it grows."
+    b: "I sketch where the system needs to be in a few years before designing."
+    aligned: b
+    principles: [think_big]
+    note: "Bold, long-horizon thinking about where a system must go is rewarded; designing only for today invites expensive rewrites."
+    takeaway: "Show you anchor designs to a long-term vision, then build incrementally toward it."
+  - id: wsp-sde-032
+    section: sde
+    type: pair
+    a: "I fix issues in a junior's code myself to save time."
+    b: "I explain issues in review so the junior can fix them and learn."
+    aligned: b
+    principles: [hire_develop]
+    note: "Developing others is part of the job; fixing their code yourself is faster today but keeps the team dependent."
+    takeaway: "Value the teammate's growth over the minutes saved."
+  - id: wsp-sde-033
+    section: sde
+    type: pair
+    a: "In design debates I rely on my experience to keep things moving."
+    b: "In design debates I bring data even when experience already suggests the answer."
+    aligned: b
+    principles: [are_right, dive_deep]
+    consistency_group: sde-evidence
+    note: "Good judgement is checked against evidence; experience alone is how confident engineers get things wrong."
+    takeaway: "Pair your instincts with data before you argue for them."
+  - id: wsp-sde-034
+    section: sde
+    type: likert
+    text: "I gather benchmarks before arguing for a design, even when I feel confident."
+    direction: positive
+    principles: [are_right]
+    consistency_group: sde-evidence
+    impression: false
+    note: "Seeking evidence that could disconfirm your view is what separates sound judgement from conviction."
+    takeaway: "Agree: confidence is a reason to check, not to skip checking."
+  - id: wsp-sde-035
+    section: sde
+    type: pair
+    a: "I prefer discussing designs in a written document."
+    b: "I prefer talking designs through at a whiteboard."
+    aligned: none
+    principles: [invent_simplify]
+    note: "Unscored filler: both are legitimate working styles with no principle preference."
+    takeaway: "No right answer here; answer by your real preference."
+  - id: wsp-sde-036
+    section: sde
+    type: pair
+    a: "I most enjoy working on backend systems."
+    b: "I most enjoy working on user-facing features."
+    aligned: none
+    principles: [learn_curious]
+    note: "Unscored filler: a genuine interest trade-off with no principle preference."
+    takeaway: "No right answer here; answer honestly."
+  - id: wsp-sde-037
+    section: sde
+    type: pair
+    a: "I do my most focused work early in the day."
+    b: "I do my most focused work later in the day."
+    aligned: none
+    principles: [deliver_results]
+    note: "Unscored filler: a personal rhythm with no principle preference."
+    takeaway: "No right answer here; answer honestly."
+  - id: wsp-sde-038
+    section: sde
+    type: likert
+    text: "I have never shipped a bug that reached customers."
+    direction: positive
+    principles: [earn_trust]
+    impression: true
+    note: "Impression check: virtually every working engineer has shipped a customer-facing bug, so strong agreement reads as an unrealistic self-description."
+    takeaway: "Answer realistically; implausible perfection lowers the credibility of your other answers."
+  - id: wsp-sde-039
+    section: sde
+    type: likert
+    text: "Every code review I give catches all the problems in the change."
+    direction: positive
+    principles: [earn_trust]
+    impression: true
+    note: "Impression check: no reviewer catches everything, so strong agreement reads as faking good."
+    takeaway: "Admit limits honestly; overclaiming is flagged."
+  - id: wsp-sde-040
+    section: sde
+    type: likert
+    text: "I have never been unsure how to approach a technical problem."
+    direction: positive
+    principles: [earn_trust]
+    impression: true
+    note: "Impression check: uncertainty is a normal part of engineering, so strong agreement reads as an unrealistic self-description."
+    takeaway: "It is fine to show you sometimes start unsure; claiming otherwise is a red flag."
+
+  # ---------------------------------------------------------------- general
+  - id: wsp-general-001
+    section: general
+    type: pair
+    a: "I avoid open conflict to keep the team harmonious."
+    b: "I raise concerns even when it creates friction."
+    aligned: b
+    principles: [backbone]
+    consistency_group: gen-disagree-commit
+    note: "Respectful disagreement is an obligation; harmony bought by silence lets bad decisions through."
+    takeaway: "Social cohesion is not a reason to withhold a real concern."
+  - id: wsp-general-002
+    section: general
+    type: likert
+    text: "Once a decision is made over my objection, I commit to it fully."
+    direction: positive
+    principles: [backbone]
+    consistency_group: gen-disagree-commit
+    impression: false
+    note: "The second half of disagreeing is committing wholly once the decision is made."
+    takeaway: "Agree: disagreement ends at the decision; then you commit."
+  - id: wsp-general-003
+    section: general
+    type: pair
+    a: "After I lose an argument, I commit fully even if I still disagree."
+    b: "After I lose an argument, I keep my doubts visible so the risk is not forgotten."
+    aligned: a
+    principles: [backbone]
+    consistency_group: gen-disagree-commit
+    note: "Keeping doubts visible sounds prudent but undermines the decision; the profile is to argue hard, then commit."
+    takeaway: "Once the call is made, put your energy into making it succeed."
+  - id: wsp-general-004
+    section: general
+    type: pair
+    a: "When priorities conflict, I go with what leadership has asked for."
+    b: "When priorities conflict, I go with what most helps the customer, and explain why."
+    aligned: b
+    principles: [customer_obsession]
+    consistency_group: gen-customer-first
+    note: "Leaders start with the customer and work backwards; deferring to the org chart over customer impact is the misaligned instinct."
+    takeaway: "Let customer impact break ties, and communicate your reasoning."
+  - id: wsp-general-005
+    section: general
+    type: likert
+    text: "Customer complaints are often edge cases not worth changing plans for."
+    direction: negative
+    principles: [customer_obsession]
+    consistency_group: gen-customer-first
+    impression: false
+    note: "Agreeing dismisses customer signals; complaints are often the visible tip of a wider problem."
+    takeaway: "Disagree: treat complaints as data worth investigating."
+  - id: wsp-general-006
+    section: general
+    type: pair
+    a: "I start projects by understanding the customer's problem, then work backwards."
+    b: "I start projects from what our team is best positioned to build."
+    aligned: a
+    principles: [customer_obsession]
+    consistency_group: gen-customer-first
+    note: "Working backwards from the customer is preferred over building from existing strengths."
+    takeaway: "Start with the customer's need, not your team's capabilities."
+  - id: wsp-general-007
+    section: general
+    type: pair
+    a: "When I make a mistake, I flag it before anyone else notices."
+    b: "When I make a mistake, I fix it first and mention it if it comes up."
+    aligned: a
+    principles: [earn_trust]
+    consistency_group: gen-mistakes
+    note: "Being vocally self-critical builds trust; disclosing only when asked reads as concealment."
+    takeaway: "Volunteer your mistakes early; do not wait to be asked."
+  - id: wsp-general-008
+    section: general
+    type: likert
+    text: "Admitting a mistake to my team can undermine their confidence in me."
+    direction: negative
+    principles: [earn_trust]
+    consistency_group: gen-mistakes
+    impression: false
+    note: "Agreeing implies you protect image over candour; owning mistakes is what earns lasting trust."
+    takeaway: "Disagree: admitting mistakes builds confidence rather than eroding it."
+  - id: wsp-general-009
+    section: general
+    type: pair
+    a: "I wait until I'm confident the analysis is complete before deciding."
+    b: "I make a call with most of the information when the decision can be undone."
+    aligned: b
+    principles: [bias_for_action]
+    consistency_group: gen-speed
+    note: "Reversible decisions should be made quickly with incomplete data; waiting for certainty is costly."
+    takeaway: "Match the evidence you need to how reversible the decision is."
+  - id: wsp-general-010
+    section: general
+    type: likert
+    text: "For decisions that can be reversed, speed matters more than certainty."
+    direction: positive
+    principles: [bias_for_action]
+    consistency_group: gen-speed
+    impression: false
+    note: "This is the calculated-risk stance: two-way doors should be walked through quickly."
+    takeaway: "Agree: reversible decisions reward speed."
+  - id: wsp-general-011
+    section: general
+    type: pair
+    a: "I act on a reasonable plan now and adjust as I learn."
+    b: "I like to have a full plan before I start."
+    aligned: a
+    principles: [bias_for_action]
+    consistency_group: gen-speed
+    note: "Starting with a good-enough plan and adapting reflects the preferred pace; a full plan first slows learning."
+    takeaway: "Show you start moving and refine as you go."
+  - id: wsp-general-012
+    section: general
+    type: pair
+    a: "I stay focused on my own responsibilities and trust others with theirs."
+    b: "I step in when I see a problem, even if it falls outside my role."
+    aligned: b
+    principles: [ownership]
+    consistency_group: gen-ownership-scope
+    note: "Owners act on behalf of the whole company; staying in your lane sounds respectful but lets problems persist."
+    takeaway: "Show that problems you notice become yours to act on."
+  - id: wsp-general-013
+    section: general
+    type: likert
+    text: "If something is not my job, it is better to leave it to the people responsible."
+    direction: negative
+    principles: [ownership]
+    consistency_group: gen-ownership-scope
+    impression: false
+    note: "Agreeing is the \"that's not my job\" stance owners reject."
+    takeaway: "Disagree: you can involve the right people without walking away."
+  - id: wsp-general-014
+    section: general
+    type: pair
+    a: "I seek out critical feedback on my work, even when it stings."
+    b: "I prefer feedback that focuses on what I do well, to build momentum."
+    aligned: a
+    principles: [learn_curious]
+    consistency_group: gen-feedback
+    note: "Actively seeking critical feedback drives growth; preferring positive feedback limits it."
+    takeaway: "Show you go looking for criticism, not just tolerate it."
+  - id: wsp-general-015
+    section: general
+    type: likert
+    text: "I get defensive when people criticise work I am proud of."
+    direction: negative
+    principles: [earn_trust]
+    consistency_group: gen-feedback
+    impression: false
+    note: "Listening attentively and receiving criticism openly is part of earning trust."
+    takeaway: "Disagree, honestly: practise treating criticism as information."
+  - id: wsp-general-016
+    section: general
+    type: pair
+    a: "I ask for more budget or headcount so a project is done properly."
+    b: "I find a way to deliver the project with the resources I already have."
+    aligned: b
+    principles: [frugality, invent_simplify]
+    consistency_group: gen-frugality
+    note: "Accomplishing more with less is rewarded; constraints breed resourcefulness, and headcount is not a measure of success."
+    takeaway: "Lead with resourcefulness before asking for more."
+  - id: wsp-general-017
+    section: general
+    type: likert
+    text: "Constraints usually make my work worse rather than more creative."
+    direction: negative
+    principles: [frugality]
+    consistency_group: gen-frugality
+    impression: false
+    note: "The profile sees constraints as a spur to invention, not merely an obstacle."
+    takeaway: "Disagree: constraints are where inventiveness shows."
+  - id: wsp-general-018
+    section: general
+    type: pair
+    a: "I accept good-enough work from peers to keep things moving."
+    b: "I send work back when it does not meet the bar, even from peers."
+    aligned: b
+    principles: [highest_standards]
+    consistency_group: gen-high-bar
+    note: "Holding peers to a high bar keeps defects from passing downstream; accepting weaker work trades quality for comfort."
+    takeaway: "Show you hold the bar for others as well as yourself."
+  - id: wsp-general-019
+    section: general
+    type: likert
+    text: "I keep raising my own standard even when others are satisfied with my work."
+    direction: positive
+    principles: [highest_standards]
+    consistency_group: gen-high-bar
+    impression: false
+    note: "Continually raising the bar, independent of external approval, is the aligned habit."
+    takeaway: "Agree: others' satisfaction is not your ceiling."
+  - id: wsp-general-020
+    section: general
+    type: pair
+    a: "When a setback hits, I find another path to the deadline."
+    b: "When a setback hits, I reset expectations so the team is not overworked."
+    aligned: a
+    principles: [deliver_results]
+    consistency_group: gen-deliver
+    note: "Rising to the occasion and never settling is the aligned response to setbacks; resetting expectations first concedes too early."
+    takeaway: "Show persistence in finding a route before conceding the commitment."
+  - id: wsp-general-021
+    section: general
+    type: likert
+    text: "When obstacles pile up, it is reasonable to let a deadline slip without a new plan."
+    direction: negative
+    principles: [deliver_results]
+    consistency_group: gen-deliver
+    impression: false
+    note: "Letting commitments slide without a recovery plan is the opposite of delivering despite setbacks."
+    takeaway: "Disagree: obstacles call for a new plan, not a quiet slip."
+  - id: wsp-general-022
+    section: general
+    type: pair
+    a: "I hand stretch tasks to teammates even if I could do them faster."
+    b: "I take the hardest tasks myself so the team delivers reliably."
+    aligned: a
+    principles: [hire_develop]
+    consistency_group: gen-develop-others
+    note: "Developing others means giving them stretch work; hoarding hard tasks feels responsible but caps the team's growth."
+    takeaway: "Value growing your teammates over doing it yourself."
+  - id: wsp-general-023
+    section: general
+    type: likert
+    text: "Coaching others takes time away from my real work."
+    direction: negative
+    principles: [hire_develop]
+    consistency_group: gen-develop-others
+    impression: false
+    note: "Agreeing treats developing people as a distraction rather than part of the job."
+    takeaway: "Disagree: developing others is real work."
+  - id: wsp-general-024
+    section: general
+    type: pair
+    a: "I am happiest working where I am already an expert."
+    b: "I seek out problems in areas I know little about."
+    aligned: b
+    principles: [learn_curious]
+    consistency_group: gen-learning
+    note: "Curiosity means seeking unfamiliar territory; staying where you are expert limits learning."
+    takeaway: "Show appetite for the unfamiliar."
+  - id: wsp-general-025
+    section: general
+    type: likert
+    text: "I regularly read or study topics outside my job."
+    direction: positive
+    principles: [learn_curious]
+    consistency_group: gen-learning
+    impression: false
+    note: "Learning beyond immediate job needs is the core of curiosity."
+    takeaway: "Agree: curiosity is not limited to your role."
+  - id: wsp-general-026
+    section: general
+    type: pair
+    a: "When the metrics and a customer anecdote disagree, I dig into the anecdote."
+    b: "When the metrics and a customer anecdote disagree, I go with the metrics."
+    aligned: a
+    principles: [dive_deep]
+    consistency_group: gen-dive-deep
+    note: "When data and anecdote conflict, the anecdote often reveals a measurement gap; diving in is the aligned move."
+    takeaway: "Disagreement between data and anecdote is a reason to investigate, not to pick a side."
+  - id: wsp-general-027
+    section: general
+    type: likert
+    text: "Leaders should stay out of the details and trust their team's reports."
+    direction: negative
+    principles: [dive_deep]
+    consistency_group: gen-dive-deep
+    impression: false
+    note: "Leaders are expected to operate at all levels and audit frequently; no task is beneath them."
+    takeaway: "Disagree: trust, but stay connected to the details."
+  - id: wsp-general-028
+    section: general
+    type: pair
+    a: "I hold my position until I'm certain the other view is right."
+    b: "I change my mind quickly when someone shows me better evidence."
+    aligned: b
+    principles: [are_right, learn_curious]
+    note: "Good judgement includes updating readily on evidence; holding out for certainty slows the team."
+    takeaway: "Show that evidence, not certainty, moves you."
+  - id: wsp-general-029
+    section: general
+    type: pair
+    a: "I seek out people who will disagree with my plan."
+    b: "I share plans with people who will help me refine them."
+    aligned: a
+    principles: [are_right]
+    consistency_group: gen-seek-dissent
+    note: "Seeking diverse perspectives and working to disconfirm your beliefs is what the principles reward."
+    takeaway: "Go looking for disagreement deliberately."
+  - id: wsp-general-030
+    section: general
+    type: pair
+    a: "I commit only to goals I'm sure we can hit."
+    b: "I propose bold goals even if we might fall short."
+    aligned: b
+    principles: [think_big]
+    note: "Thinking small is a self-fulfilling prophecy; bold direction inspires results."
+    takeaway: "Show willingness to set ambitious targets."
+  - id: wsp-general-031
+    section: general
+    type: pair
+    a: "I focus on output and let people manage their own happiness."
+    b: "I care whether my teammates enjoy their work, not just their output."
+    aligned: b
+    principles: [best_employer]
+    note: "Creating a safer, more productive and more enjoyable environment is everyone's responsibility, not just the individual's."
+    takeaway: "Show you care about the team's experience, not only its output."
+  - id: wsp-general-032
+    section: general
+    type: pair
+    a: "I focus on impact to our customers and leave wider effects to others."
+    b: "I consider how my work could affect people outside the company."
+    aligned: b
+    principles: [broad_responsibility]
+    note: "Scale brings responsibility for second-order effects on communities and the world."
+    takeaway: "Show awareness of effects beyond your immediate customers."
+  - id: wsp-general-033
+    section: general
+    type: pair
+    a: "I look to improve processes even when they work fine."
+    b: "I keep processes that work rather than change them for change's sake."
+    aligned: a
+    principles: [invent_simplify]
+    consistency_group: gen-invent
+    note: "Continual invention and simplification are expected; \"it works\" is not a reason to stop improving."
+    takeaway: "Show you question the status quo even when it is comfortable."
+  - id: wsp-general-034
+    section: general
+    type: pair
+    a: "I speak candidly about problems even when it embarrasses my team."
+    b: "I discuss my team's problems internally before sharing them more widely."
+    aligned: a
+    principles: [earn_trust]
+    consistency_group: gen-mistakes
+    note: "Candour, even at the cost of embarrassment, earns trust; filtering problems first reads as protecting image."
+    takeaway: "Prefer candour over managing how the team looks."
+  - id: wsp-general-035
+    section: general
+    type: pair
+    a: "I try to give equal attention to everything on my plate."
+    b: "I focus on the few inputs that most affect the result."
+    aligned: b
+    principles: [deliver_results]
+    note: "Delivering results means focusing on key inputs; spreading attention evenly dilutes impact."
+    takeaway: "Show ruthless prioritisation on what drives outcomes."
+  - id: wsp-general-036
+    section: general
+    type: pair
+    a: "I make decisions that help the long term, even at a cost this quarter."
+    b: "I make decisions that hit this quarter's goals, then handle long-term issues."
+    aligned: a
+    principles: [ownership]
+    consistency_group: gen-ownership-scope
+    note: "Owners do not sacrifice long-term value for short-term results."
+    takeaway: "Show long-term thinking even when it costs you now."
+  - id: wsp-general-037
+    section: general
+    type: pair
+    a: "I build what customers ask for."
+    b: "I build what solves the customer's underlying need, even if they did not ask for it."
+    aligned: b
+    principles: [customer_obsession, invent_simplify]
+    note: "Innovating on behalf of customers means solving needs they may not articulate."
+    takeaway: "Look past the request to the underlying need."
+  - id: wsp-general-038
+    section: general
+    type: pair
+    a: "I tell my manager when I think their plan is wrong."
+    b: "I give my manager the benefit of the doubt on plans I question."
+    aligned: a
+    principles: [backbone]
+    note: "Respectfully challenging decisions applies upward too; silent deference is the misaligned instinct."
+    takeaway: "Speak up to your manager, then commit once decided."
+  - id: wsp-general-039
+    section: general
+    type: pair
+    a: "I leave developmental feedback to managers."
+    b: "I give direct developmental feedback to peers."
+    aligned: b
+    principles: [hire_develop]
+    note: "Developing others is not only a manager's job; peer coaching raises the team's level."
+    takeaway: "Show you take part in developing peers."
+  - id: wsp-general-040
+    section: general
+    type: pair
+    a: "I prefer to work on one thing at a time."
+    b: "I prefer to juggle several things at once."
+    aligned: none
+    principles: [deliver_results]
+    note: "Unscored filler: a working-style preference with no principle alignment."
+    takeaway: "No right answer here; answer honestly."
+  - id: wsp-general-041
+    section: general
+    type: pair
+    a: "I recharge by spending time with colleagues."
+    b: "I recharge by working on my own."
+    aligned: none
+    principles: [best_employer]
+    note: "Unscored filler: a temperament trade-off with no principle alignment."
+    takeaway: "No right answer here; answer honestly."
+  - id: wsp-general-042
+    section: general
+    type: pair
+    a: "I prefer to share updates in writing."
+    b: "I prefer to talk things through live."
+    aligned: none
+    principles: [earn_trust]
+    note: "Unscored filler: a communication preference with no principle alignment."
+    takeaway: "No right answer here; answer honestly."
+  - id: wsp-general-043
+    section: general
+    type: likert
+    text: "I often look for evidence that my own view might be wrong."
+    direction: positive
+    principles: [are_right]
+    impression: false
+    note: "Working to disconfirm your own beliefs is a hallmark of sound judgement."
+    takeaway: "Agree: actively test your own assumptions."
+  - id: wsp-general-044
+    section: general
+    type: likert
+    text: "I prefer to share early ideas with people likely to agree with me."
+    direction: negative
+    principles: [are_right]
+    consistency_group: gen-seek-dissent
+    impression: false
+    note: "Agreeing signals seeking validation over challenge; diverse perspectives improve judgement."
+    takeaway: "Disagree: early ideas benefit most from critics."
+  - id: wsp-general-045
+    section: general
+    type: likert
+    text: "If a process has worked for years, there is little reason to question it."
+    direction: negative
+    principles: [invent_simplify]
+    consistency_group: gen-invent
+    impression: false
+    note: "Agreeing reflects status-quo bias; long-standing processes are prime candidates for simplification."
+    takeaway: "Disagree: longevity is not proof a process is optimal."
+  - id: wsp-general-046
+    section: general
+    type: likert
+    text: "I think about the company's long-term interests, not just my team's."
+    direction: positive
+    principles: [ownership]
+    impression: false
+    note: "Owners act on behalf of the entire company, beyond their own team."
+    takeaway: "Agree: your scope of concern should be the whole company."
+  - id: wsp-general-047
+    section: general
+    type: likert
+    text: "I keep pushing for results even when progress is slow and discouraging."
+    direction: positive
+    principles: [deliver_results]
+    impression: false
+    note: "Persisting through setbacks and never settling is the core of delivering results."
+    takeaway: "Agree: persistence under discouragement is the point."
+  - id: wsp-general-048
+    section: general
+    type: likert
+    text: "I have never disagreed with a decision my manager made."
+    direction: positive
+    principles: [earn_trust]
+    impression: true
+    note: "Impression check: almost everyone has disagreed with a manager at some point, so strong agreement reads as an unrealistic self-description."
+    takeaway: "Answer realistically; implausible answers undermine the rest of your profile."
+  - id: wsp-general-049
+    section: general
+    type: likert
+    text: "I always finish every task ahead of schedule."
+    direction: positive
+    principles: [earn_trust]
+    impression: true
+    note: "Impression check: nobody finishes everything early, so strong agreement reads as faking good."
+    takeaway: "Overclaiming is flagged; answer as you actually perform."
+  - id: wsp-general-050
+    section: general
+    type: likert
+    text: "I have never made a mistake at work that affected someone else."
+    direction: positive
+    principles: [earn_trust]
+    impression: true
+    note: "Impression check: mistakes that affect others are universal, so strong agreement reads as an unrealistic self-description."
+    takeaway: "Admitting normal fallibility is more credible than claiming none."

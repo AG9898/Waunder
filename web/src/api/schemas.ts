@@ -627,3 +627,167 @@ export const JobFeedParamsSchema = z.object({
   page: z.number().int().positive().optional(),
 });
 export type JobFeedParams = z.infer<typeof JobFeedParamsSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* Assessment prep                                                             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The owner-only assessment-prep section (`GET /api/prep`, `/api/prep/attempts`). Rails owns
+ * the banks, the answer keys and the scoring: an in-progress attempt carries only what is on
+ * screen, and the review (`result`) exists only once the attempt is submitted.
+ */
+export const PrepResourceSchema = z.object({
+  title: goString,
+  url: goString,
+  kind: goString,
+  why: goString,
+});
+export const PrepTopicSchema = z.object({ name: goString, priority: goString, note: goString });
+export const PrepCodingSchema = z.object({
+  title: goString,
+  summary: goString,
+  plan: goStrings,
+  topics: goArray(PrepTopicSchema),
+  resources: goArray(PrepResourceSchema),
+});
+export const PrepSectionSchema = z.object({ kind: goString, title: goString, summary: goString });
+
+const nullableNumber = z
+  .number()
+  .nullish()
+  .transform((value) => value ?? null);
+const nullableString = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? null);
+
+export const PrepAttemptSummarySchema = z.object({
+  id: goInt,
+  kind: goString,
+  status: goString,
+  score: nullableNumber,
+  verdict: goString,
+  band: goString,
+  item_count: goInt,
+  answered_count: goInt,
+  started_at: goString,
+  completed_at: goString,
+  duration_seconds: nullableInt,
+});
+export type PrepAttemptSummary = z.infer<typeof PrepAttemptSummarySchema>;
+
+export const PrepOverviewSchema = z.object({
+  coding: goStruct(PrepCodingSchema),
+  sections: goArray(PrepSectionSchema),
+  attempts: goArray(PrepAttemptSummarySchema),
+});
+export type PrepOverview = z.infer<typeof PrepOverviewSchema>;
+
+/** One on-screen item. Simulation items carry the scenario; survey items carry statements. */
+export const PrepItemSchema = z.object({
+  id: goString,
+  type: goString,
+  channel: goString,
+  from: goString,
+  subject: goString,
+  context: goString,
+  exhibit: goString,
+  prompt: goString,
+  options: goArray(z.object({ id: goString, text: goString })),
+  section: goString,
+  section_title: goString,
+  section_intro: goString,
+  text: goString,
+  left: goString,
+  right: goString,
+});
+export type PrepItem = z.infer<typeof PrepItemSchema>;
+
+const PrepScoreRowSchema = z.object({ key: goString, name: goString, items: goInt, score: goNumber() });
+
+export const PrepReviewOptionSchema = z.object({
+  id: goString,
+  text: goString,
+  key_label: goString,
+  rationale: goString,
+  your: nullableString,
+});
+
+/** One reviewed item, simulation or survey. Fields absent for the other kind decode empty. */
+export const PrepReviewItemSchema = z.object({
+  id: goString,
+  type: goString,
+  type_name: goString,
+  channel: goString,
+  from: goString,
+  subject: goString,
+  context: goString,
+  exhibit: goString,
+  prompt: goString,
+  principles: goStrings,
+  options: goArray(PrepReviewOptionSchema),
+  score: goNumber(),
+  outcome: goString,
+  flags: goStrings,
+  explanation: goString,
+  takeaway: goString,
+  section: goString,
+  text: goString,
+  statements: z
+    .object({ A: goString, B: goString })
+    .nullish()
+    .transform((value) => value ?? null),
+  your_label: nullableString,
+  aligned_label: goString,
+  alignment: goNumber(),
+  impression: goBool,
+  consistency_group: nullableString,
+  note: goString,
+});
+export type PrepReviewItem = z.infer<typeof PrepReviewItemSchema>;
+
+export const PrepResultSchema = z.object({
+  kind: goString,
+  score: goNumber(),
+  answered: goInt,
+  total: goInt,
+  overtime: goBool,
+  verdict: goStruct(z.object({ band: goString, label: goString, summary: goString })),
+  red_flags: goArray(z.object({ item_id: nullableString, message: goString })),
+  by_principle: goArray(PrepScoreRowSchema),
+  by_type: goArray(PrepScoreRowSchema),
+  by_section: goArray(PrepScoreRowSchema),
+  improvements: goStrings,
+  items: goArray(PrepReviewItemSchema),
+});
+export type PrepResult = z.infer<typeof PrepResultSchema>;
+
+export const PrepAttemptSchema = PrepAttemptSummarySchema.extend({
+  title: goString,
+  time_limit_seconds: nullableInt,
+  deadline_at: nullableString,
+  responses: z
+    .record(z.string(), z.unknown())
+    .nullish()
+    .transform((value) => value ?? {}),
+  intro: goString,
+  items: goArray(PrepItemSchema),
+  result: nullableStruct(PrepResultSchema),
+});
+export type PrepAttempt = z.infer<typeof PrepAttemptSchema>;
+
+export const PrepOverviewEnvelopeSchema = z.object({ prep: goStruct(PrepOverviewSchema) });
+export const PrepAttemptEnvelopeSchema = z.object({ attempt: goStruct(PrepAttemptSchema) });
+export const PrepAttemptSummaryEnvelopeSchema = z.object({
+  attempt: goStruct(PrepAttemptSummarySchema),
+});
+export const PrepReportEnvelopeSchema = z.object({ report: goString });
+
+/** A JSON number (Rails decimals serialize as numbers here): missing or null decodes to `0`. */
+function goNumber() {
+  return z
+    .number()
+    .nullish()
+    .transform((value) => value ?? 0);
+}

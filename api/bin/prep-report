@@ -1,0 +1,43 @@
+#!/usr/bin/env ruby
+# Print stored assessment-prep attempts for review (by the owner or a coding agent).
+#
+#   bin/prep-report --list                 recent attempts with scores
+#   bin/prep-report --latest [KIND]        newest completed attempt as Markdown
+#   bin/prep-report ID                     one attempt as Markdown
+#   bin/prep-report ID --json              the frozen result JSON instead
+#
+# KIND is work_simulation or work_style. In production, run it through
+#   railway ssh --service api 'bin/prep-report --latest'
+
+require_relative "../config/environment"
+require "json"
+require "optparse"
+
+options = { json: false, list: false, latest: false }
+OptionParser.new do |parser|
+  parser.banner = "Usage: bin/prep-report [--list | --latest [KIND] | ID] [--json]"
+  parser.on("--list", "List recent attempts") { options[:list] = true }
+  parser.on("--latest", "Newest completed attempt") { options[:latest] = true }
+  parser.on("--json", "Print the stored result JSON") { options[:json] = true }
+end.parse!
+
+if options[:list]
+  PrepAttempt.recent_first.limit(50).each do |a|
+    puts [ a.id, a.kind, a.status, a.score ? "#{a.score.to_f}%" : "-", a.result.dig("verdict", "label") || "-",
+           a.started_at.iso8601 ].join("\t")
+  end
+  exit
+end
+
+attempt =
+  if options[:latest]
+    scope = PrepAttempt.where(status: "completed")
+    scope = scope.where(kind: ARGV.first) if ARGV.first
+    scope.recent_first.first
+  elsif ARGV.first
+    PrepAttempt.find_by(id: ARGV.first)
+  end
+
+abort "No matching attempt." if attempt.nil?
+
+puts options[:json] ? JSON.pretty_generate(attempt.result) : AssessmentPrep::Report.new(attempt).to_markdown
