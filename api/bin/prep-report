@@ -6,7 +6,7 @@
 #   bin/prep-report ID                     one attempt as Markdown
 #   bin/prep-report ID --json              the frozen result JSON instead
 #
-# KIND is work_simulation or work_style. In production, run it through
+# KIND is work_simulation, work_style or repo_task. In production, run it through
 #   railway ssh --service api 'bin/prep-report --latest'
 
 require_relative "../config/environment"

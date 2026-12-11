@@ -100,7 +100,10 @@ Phase 1 delivers the full plan scenario: forward a job-alert email → Resend in
   are scored practice runs of the work simulation and the work-style surveys, drawn from
   versioned question banks with per-attempt variation, scored deliberately harshly against the
   leadership principles, with keys hidden until submit and a stored per-item review (why, and
-  what to do next time) that an agent can read later.
+  what to do next time) that an agent can read later. Step 4 is a mock of the AI-assisted
+  repository task: six Python repositories with reported issues, a 60-minute timer, the owner's
+  choice of a chat-only or file-editing assistant, tests run in the browser, hidden-test grading,
+  and a written review of the fix and of how the assistant was used.
 
 ### Phase 2 — Later
 

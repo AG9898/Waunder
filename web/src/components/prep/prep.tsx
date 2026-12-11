@@ -1,7 +1,7 @@
 /**
- * `/prep`: the three-step assessment-prep page. Step 1 links out to coding practice; steps 2
- * and 3 start scored practice runs of the work simulation and the work-style surveys, whose
- * banks, keys and scoring all live in Rails (`AssessmentPrep::*`). The attempt history is
+ * `/prep`: the assessment-prep page. Step 1 links out to coding practice; the next steps start
+ * scored practice runs of the work simulation, the work-style surveys and the AI-assisted
+ * repository task, whose banks, keys and scoring all live in Rails (`AssessmentPrep::*`). The attempt history is
  * stored server-side so progress (and a later agent review) survives across devices and days.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import type { PrepAttemptSummary, PrepOverview } from "../../api/schemas";
 import { formatAttemptDate, formatClock } from "../../lib/prep";
 import { AppChrome } from "../app-chrome";
 import { LoadError, Loading } from "../load-state";
+import { RepoTaskStep } from "./repo-task-step";
 
 export function PrepScreen() {
   const { data, error, isPending } = useQuery({
@@ -26,8 +27,8 @@ export function PrepScreen() {
       <AppChrome />
       <h1>Assessment prep</h1>
       <p className="prep-lede">
-        Amazon SDE online assessment, in three steps. Steps 2 and 3 are scored strictly against the
-        leadership principles. Keys and explanations appear only after you submit.
+        Amazon SDE online assessment, step by step. Everything is scored strictly, and keys and
+        explanations appear only after you submit.
       </p>
       {data !== undefined ? (
         <PrepBody overview={data} />
@@ -80,16 +81,27 @@ function PrepBody({ overview }: { overview: PrepOverview }) {
           ))}
         </ul>
       </li>
-      {overview.sections.map((section, index) => (
-        <PracticeStep
-          key={section.kind}
-          n={index + 2}
-          kind={section.kind}
-          title={section.title}
-          summary={section.summary}
-          attempts={overview.attempts.filter((attempt) => attempt.kind === section.kind)}
-        />
-      ))}
+      {overview.sections.map((section, index) =>
+        section.kind === "repo_task" ? (
+          <RepoTaskStep
+            key={section.kind}
+            n={index + 2}
+            title={section.title}
+            summary={section.summary}
+            config={overview.repo_task}
+            attempts={overview.attempts.filter((attempt) => attempt.kind === section.kind)}
+          />
+        ) : (
+          <PracticeStep
+            key={section.kind}
+            n={index + 2}
+            kind={section.kind}
+            title={section.title}
+            summary={section.summary}
+            attempts={overview.attempts.filter((attempt) => attempt.kind === section.kind)}
+          />
+        ),
+      )}
     </ol>
   );
 }

@@ -58,7 +58,7 @@ RSpec.describe "Api assessment prep", type: :request do
 
     prep = json["prep"]
     expect(prep.dig("coding", "resources")).not_to be_empty
-    expect(prep["sections"].map { |s| s["kind"] }).to eq(%w[work_simulation work_style])
+    expect(prep["sections"].map { |s| s["kind"] }).to eq(%w[work_simulation work_style repo_task])
     expect(prep["attempts"].first).to include("kind" => "work_style", "status" => "in_progress")
   end
 

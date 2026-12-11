@@ -14,6 +14,12 @@ module Api
           sections: PrepAttempt::KINDS.map do |kind|
             AssessmentPrep::Presenter::KIND_META.fetch(kind).merge("kind" => kind)
           end,
+          repo_task: {
+            scenarios: AssessmentPrep::Presenter.scenarios,
+            assistant_modes: AssessmentPrep::Presenter::ASSISTANT_MODES,
+            assistant_model: AssessmentPrep::RepoTask::Assistant.model,
+            review_model: AssessmentPrep::RepoTask::Reviewer.model
+          },
           attempts: attempts.map { |a| AssessmentPrep::Presenter.summary(a) }
         }
       }

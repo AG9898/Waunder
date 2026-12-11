@@ -674,13 +674,33 @@ export const PrepAttemptSummarySchema = z.object({
   started_at: goString,
   completed_at: goString,
   duration_seconds: nullableInt,
+  /** Repository tasks only: the scenario slug and the assistant mode chosen at the start. */
+  scenario: goString,
+  assistant_mode: goString,
 });
 export type PrepAttemptSummary = z.infer<typeof PrepAttemptSummarySchema>;
+
+export const RepoTaskScenarioSchema = z.object({
+  slug: goString,
+  title: goString,
+  summary: goString,
+  difficulty: goString,
+});
+export type RepoTaskScenario = z.infer<typeof RepoTaskScenarioSchema>;
+export const AssistantModeSchema = z.object({ id: goString, label: goString, summary: goString });
 
 export const PrepOverviewSchema = z.object({
   coding: goStruct(PrepCodingSchema),
   sections: goArray(PrepSectionSchema),
   attempts: goArray(PrepAttemptSummarySchema),
+  repo_task: goStruct(
+    z.object({
+      scenarios: goArray(RepoTaskScenarioSchema),
+      assistant_modes: goArray(AssistantModeSchema),
+      assistant_model: goString,
+      review_model: goString,
+    }),
+  ),
 });
 export type PrepOverview = z.infer<typeof PrepOverviewSchema>;
 
@@ -763,7 +783,86 @@ export const PrepResultSchema = z.object({
 });
 export type PrepResult = z.infer<typeof PrepResultSchema>;
 
-export const PrepAttemptSchema = PrepAttemptSummarySchema.extend({
+/** A path → text map: a repository's files. */
+const fileMap = z
+  .record(z.string(), z.string())
+  .nullish()
+  .transform((value) => value ?? {});
+
+export const RepoTaskTestRowSchema = z.object({ name: goString, outcome: goString, message: goString });
+export const RepoTaskChangeSchema = z.object({
+  path: goString,
+  status: goString,
+  added: goInt,
+  removed: goInt,
+  diff: goString,
+});
+export type RepoTaskChange = z.infer<typeof RepoTaskChangeSchema>;
+export const RepoTaskTranscriptEntrySchema = z.object({
+  role: goString,
+  text: goString,
+  open_file: goString,
+  edits: goStrings,
+  at: goString,
+});
+export type RepoTaskTranscriptEntry = z.infer<typeof RepoTaskTranscriptEntrySchema>;
+
+/** The frozen review of a graded repository task (`AssessmentPrep::RepoTask::Scorer`). */
+export const RepoTaskResultSchema = z.object({
+  score: goNumber(),
+  verdict: goStruct(z.object({ band: goString, label: goString, summary: goString })),
+  scenario: goStruct(
+    z.object({ slug: goString, title: goString, difficulty: goString, prompt: goString }),
+  ),
+  assistant_mode: goString,
+  overtime: goBool,
+  collection_error: goBool,
+  solved: goInt,
+  total: goInt,
+  behaviours: goArray(
+    z.object({
+      id: goString,
+      kind: goString,
+      title: goString,
+      symptom: goString,
+      root_cause: goString,
+      fix_notes: goString,
+      passed: goInt,
+      total: goInt,
+      solved: goBool,
+      tests: goArray(RepoTaskTestRowSchema),
+    }),
+  ),
+  regressions: goStruct(
+    z.object({ passed: goInt, total: goInt, broken: goArray(RepoTaskTestRowSchema) }),
+  ),
+  visible: goStruct(
+    z.object({ passed: goInt, total: goInt, failing: goArray(RepoTaskTestRowSchema) }),
+  ),
+  test_runs: goInt,
+  assistant_messages: goInt,
+  red_flags: goArray(z.object({ message: goString })),
+  your_changes: goArray(RepoTaskChangeSchema),
+  reference_changes: goArray(RepoTaskChangeSchema),
+  review: goStruct(
+    z.object({
+      status: goString,
+      error: goString,
+      model: goString,
+      summary: goString,
+      behaviours: goArray(z.object({ id: goString, assessment: goString })),
+      process: goString,
+      ai_collaboration: goStruct(
+        z.object({ rating: goInt, went_well: goStrings, improve: goStrings }),
+      ),
+      code_quality: goString,
+      next_time: goStrings,
+    }),
+  ),
+});
+export type RepoTaskResult = z.infer<typeof RepoTaskResultSchema>;
+
+const PrepAttemptBaseSchema = PrepAttemptSummarySchema.extend({
   title: goString,
   time_limit_seconds: nullableInt,
   deadline_at: nullableString,
@@ -774,11 +873,45 @@ export const PrepAttemptSchema = PrepAttemptSummarySchema.extend({
   intro: goString,
   items: goArray(PrepItemSchema),
   result: nullableStruct(PrepResultSchema),
+  // Repository tasks: the workspace while in progress, hidden tests once frozen for grading,
+  // and (`repo_result`) the review once graded.
+  task: goStruct(
+    z.object({ slug: goString, title: goString, difficulty: goString, prompt: goString }),
+  ),
+  starter: fileMap,
+  files: fileMap,
+  hidden_tests: fileMap,
+  test_runs: goInt,
+  transcript: goArray(RepoTaskTranscriptEntrySchema),
+  repo_result: nullableStruct(RepoTaskResultSchema),
 });
+
+export const PrepAttemptSchema = PrepAttemptBaseSchema;
 export type PrepAttempt = z.infer<typeof PrepAttemptSchema>;
 
+export const RepoTaskAssistantReplySchema = z.object({
+  reply: goString,
+  edits: goArray(z.object({ path: goString, content: goString })),
+  files: fileMap,
+});
+export type RepoTaskAssistantReply = z.infer<typeof RepoTaskAssistantReplySchema>;
+
 export const PrepOverviewEnvelopeSchema = z.object({ prep: goStruct(PrepOverviewSchema) });
-export const PrepAttemptEnvelopeSchema = z.object({ attempt: goStruct(PrepAttemptSchema) });
+/**
+ * Rails serves every kind's review under `result`; a repository task's has its own shape, so it
+ * is moved to `repo_result` before decoding rather than being stripped by `PrepResultSchema`.
+ */
+function moveRepoResult(raw: unknown): unknown {
+  if (raw === null || typeof raw !== "object") return raw;
+  const envelope = raw as { attempt?: unknown };
+  const attempt = envelope.attempt as Record<string, unknown> | null | undefined;
+  if (attempt === null || typeof attempt !== "object" || attempt.kind !== "repo_task") return raw;
+  return { ...envelope, attempt: { ...attempt, result: null, repo_result: attempt.result ?? null } };
+}
+export const PrepAttemptEnvelopeSchema = z.preprocess(
+  moveRepoResult,
+  z.object({ attempt: goStruct(PrepAttemptSchema) }),
+);
 export const PrepAttemptSummaryEnvelopeSchema = z.object({
   attempt: goStruct(PrepAttemptSummarySchema),
 });

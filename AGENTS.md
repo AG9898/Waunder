@@ -1742,3 +1742,15 @@ For a local browser check, do NOT `source api/.env` wholesale: it carries a `DAT
 not the local dev database (Rails answered `NoDatabaseError: railway`); export only
 `APP_SHARED_SECRET`/`SESSION_SECRET`. Keep bank content out of chat with the owner: the keys are
 practice material they asked not to see before attempting.
+
+### 2026-12-11 — Repository-task scenarios run in Pyodide; validate them in the same runtime
+The prep repository task runs pytest in the browser via Pyodide (module worker, CDN-loaded at the
+version in `web/src/lib/pyodide/version.ts`, which must match the `pyodide` devDependency).
+Scenarios must be stdlib-only with an injected clock, because Pyodide has no threads, network or
+real sleep, and `zoneinfo` data may be missing, so use fixed-offset timezones. After editing one,
+run `cd web && npm run check:repo-tasks`: it uses the browser's own `harness.py` under Node.
+Hidden tests are copied flat into `_hidden/`, so their file names must be unique per scenario,
+and they are named `test_bN_*` / `test_regression_*` because the scorer groups by that prefix.
+Two gotchas: `sys.dont_write_bytecode` must stay on, or rewritten files can run stale `.pyc`;
+and React's development double-mount disposes the runner mid-load, so a disposed run raises
+`RunnerStoppedError`, which the grader treats as "retry" rather than a failing grade.

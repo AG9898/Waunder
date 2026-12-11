@@ -33,6 +33,10 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { sourceType: "module", globals: globals.node },
+  },
+  {
     files: ["scripts/**/*.cjs"],
     languageOptions: {
       sourceType: "commonjs",

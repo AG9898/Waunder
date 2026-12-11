@@ -4,22 +4,14 @@
  * owner's answer next to the key and the reasoning. The same result is available as Markdown
  * (GET /api/prep/attempts/:id/report, or `bin/prep-report`) for an agent to go over later.
  */
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { fetchPrepReport } from "../../api/endpoints";
-import { queryKeys } from "../../api/keys";
 import type { PrepAttempt, PrepResult, PrepReviewItem } from "../../api/schemas";
 import { OUTCOME_LABELS, formatClock, needsWork, paragraphs } from "../../lib/prep";
-import { CopyButton } from "../copy-button";
+import { PrepAgentPanel } from "./prep-agent-panel";
 
 export function PrepReview({ attempt, result }: { attempt: PrepAttempt; result: PrepResult }) {
   const [filter, setFilter] = useState<"work" | "all">("work");
-  const report = useQuery({
-    queryKey: [...queryKeys.prep.attempt(attempt.id), "report"],
-    queryFn: ({ signal }) => fetchPrepReport(attempt.id, { signal }),
-    staleTime: Infinity,
-  });
   const items =
     filter === "all" ? result.items : result.items.filter((item) => needsWork(item.outcome));
   const breakdown = result.by_type.length > 0 ? result.by_type : result.by_section;
@@ -98,21 +90,7 @@ export function PrepReview({ attempt, result }: { attempt: PrepAttempt; result: 
         </div>
       </section>
 
-      <section className="prep-panel prep-agent">
-        <h2>Review with an agent</h2>
-        <p>
-          Copy the full review as Markdown to paste into a session, or ask an agent to run{" "}
-          <code>bin/prep-report {attempt.id}</code> against the api service. Every attempt is
-          stored.
-        </p>
-        {report.data !== undefined ? (
-          <CopyButton text={report.data} label="Copy review as Markdown" />
-        ) : (
-          <p className="prep-meta">
-            {report.isError ? "Could not load the report." : "Preparing report…"}
-          </p>
-        )}
-      </section>
+      <PrepAgentPanel attemptId={attempt.id} />
     </div>
   );
 }

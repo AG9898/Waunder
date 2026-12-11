@@ -1,0 +1,20 @@
+slug: fx-calc
+title: "Fixture calculator"
+summary: "A tiny calculator used by the specs."
+difficulty: easy
+time_limit_seconds: 3600
+prompt: |
+  Fix the calculator.
+behaviours:
+  - id: b1
+    kind: bug
+    title: "Addition subtracts"
+    symptom: "add(2, 2) returns 0"
+    root_cause: "SECRET-ROOT-CAUSE add uses minus"
+    fix_notes: "SECRET-FIX-NOTES use plus"
+  - id: b2
+    kind: bug
+    title: "Multiplication adds"
+    symptom: "mul(3, 3) returns 6"
+    root_cause: "mul uses plus"
+    fix_notes: "use times"

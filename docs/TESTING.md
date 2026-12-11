@@ -67,6 +67,19 @@ Be honest about the current state — most of the suite is still to be written.
   response normalization. `bank_spec.rb` validates the REAL banks in `config/assessment_prep/`
   (shapes, keys, quotas, consistency groups) and drives sample → present → score → report over
   25 seeds per kind, asserting no answer field is ever presented.
+- **api/** — `spec/requests/api/prep_repo_task_spec.rb` and
+  `spec/services/assessment_prep/repo_task_spec.rb`: the repository task against the fixture
+  scenario `spec/fixtures/assessment_prep/repo_tasks/fx-calc/`. Covers: no hidden tests or notes
+  before submit; path filtering on autosave; the read-only assistant seeing only the open file and
+  having its edits ignored; edit mode applying rewrites; submit → grading → grade (409 on a
+  replay); the scorer's arithmetic; the line diff; and the reviewer. All LLM calls use a fake client.
+- **scenarios** — `cd web && npm run check:repo-tasks` runs every scenario in Pyodide under Node,
+  using the same harness as the browser (`src/lib/pyodide/harness.py`). It requires: the starter
+  fails at least one visible test and at least one hidden test per behaviour; regressions pass on
+  the starter; and the reference fix passes everything. Run it after editing a scenario.
+- **web/** — `src/components/prep/repo-task.test.tsx` (overview opt-in, IDE autosave/test run/
+  assistant, grader, review; fake `PythonRunner` and a textarea standing in for CodeMirror) and
+  `src/lib/repo-task.test.ts`.
 - **web/** — `src/components/prep/prep.test.tsx`: the overview, starting an attempt, the
   forward-only runner (autosave PATCH, rank default order submitted, no keys before submit), and
   the review (verdict, flags, coaching, per-item key vs. answer, Markdown copy).

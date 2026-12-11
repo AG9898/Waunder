@@ -40,6 +40,8 @@ Rails.application.routes.draw do
     get "prep", to: "prep#show"
     resources :prep_attempts, path: "prep/attempts", only: %i[create show update] do
       post :submit, on: :member
+      post :grade, on: :member
+      post :assistant, on: :member
       get :report, on: :member
     end
     resources :worker_tasks, only: %i[index] do

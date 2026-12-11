@@ -374,6 +374,9 @@ describe("endpoint functions", () => {
       "savePrepResponses",
       "submitPrepAttempt",
       "fetchPrepReport",
+      "startRepoTask",
+      "askRepoTaskAssistant",
+      "gradeRepoTask",
     ];
 
     const exported = Object.entries(endpoints)

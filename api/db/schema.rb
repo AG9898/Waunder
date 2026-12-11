@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gist"
   enable_extension "pg_catalog.plpgsql"
@@ -260,10 +260,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
     t.datetime "started_at", null: false
     t.string "status", default: "in_progress", null: false
     t.integer "time_limit_seconds"
+    t.jsonb "transcript", default: [], null: false
     t.datetime "updated_at", null: false
     t.index ["kind", "created_at"], name: "index_prep_attempts_on_kind_and_created_at"
-    t.check_constraint "kind::text = ANY (ARRAY['work_simulation'::character varying, 'work_style'::character varying]::text[])", name: "prep_attempts_kind_check"
-    t.check_constraint "status::text = ANY (ARRAY['in_progress'::character varying, 'completed'::character varying]::text[])", name: "prep_attempts_status_check"
+    t.check_constraint "kind::text = ANY (ARRAY['work_simulation'::character varying, 'work_style'::character varying, 'repo_task'::character varying]::text[])", name: "prep_attempts_kind_check"
+    t.check_constraint "status::text = ANY (ARRAY['in_progress'::character varying, 'grading'::character varying, 'completed'::character varying]::text[])", name: "prep_attempts_status_check"
   end
 
   create_table "profiles", force: :cascade do |t|

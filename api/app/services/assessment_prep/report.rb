@@ -11,6 +11,7 @@ module AssessmentPrep
 
     def to_markdown
       return "Attempt #{@attempt.id} is still in progress; there is no result yet." unless @attempt.completed?
+      return repo_task_markdown if @attempt.kind == "repo_task"
 
       [ header, flags, breakdown, improvements, items ].flatten.compact.join("\n")
     end
@@ -28,6 +29,57 @@ module AssessmentPrep
         "- Answered: #{@result['answered']} / #{@result['total']}#{@result['overtime'] ? ' (went past the time limit)' : ''}",
         ""
       ]
+    end
+
+    def repo_task_markdown
+      r = @result
+      v = r["verdict"] || {}
+      review = r["review"] || {}
+      lines = [
+        "# AI-assisted repository task: attempt #{@attempt.id}",
+        "",
+        "- Scenario: #{r.dig('scenario', 'title')} (`#{r.dig('scenario', 'slug')}`, #{r.dig('scenario', 'difficulty')})",
+        "- Assistant: #{r['assistant_mode'] == 'edit' ? 'could edit files' : 'chat only (open file)'}; #{r['assistant_messages']} messages",
+        "- Completed: #{@attempt.completed_at&.iso8601} (took #{duration})#{r['overtime'] ? ', past the time limit' : ''}",
+        "- Score: **#{r['score']}%**. Verdict: **#{v['label']}** (#{v['band']}). Solved #{r['solved']}/#{r['total']}; " \
+          "regressions #{r.dig('regressions', 'passed')}/#{r.dig('regressions', 'total')} intact; " \
+          "visible tests #{r.dig('visible', 'passed')}/#{r.dig('visible', 'total')}; test runs #{r['test_runs']}",
+        ""
+      ]
+      lines += [ "## Red flags", "", *Array(r["red_flags"]).map { |f| "- #{f['message']}" }, "" ] if Array(r["red_flags"]).any?
+      if review["status"] == "ready"
+        lines += [ "## Review (#{review['model']})", "", review["summary"], "", "**Process.** #{review['process']}", "",
+                   "**AI collaboration (#{review.dig('ai_collaboration', 'rating')}/5).**",
+                   *Array(review.dig("ai_collaboration", "went_well")).map { |t| "- Went well: #{t}" },
+                   *Array(review.dig("ai_collaboration", "improve")).map { |t| "- Improve: #{t}" }, "",
+                   "**Code quality.** #{review['code_quality']}", "", "**Next time:**",
+                   *Array(review["next_time"]).map { |t| "- #{t}" }, "" ]
+      else
+        lines += [ "## Review", "", "Written review: #{review['status']}#{review['error'] ? " (#{review['error']})" : ''}", "" ]
+      end
+      assessments = Array(review["behaviours"]).index_by { |b| b["id"] }
+      lines += [ "## Behaviours", "" ]
+      Array(r["behaviours"]).each do |b|
+        lines += [ "### #{b['id']}: #{b['title']} (#{b['kind']}): #{b['passed']}/#{b['total']}#{b['solved'] ? ', solved' : ''}", "",
+                   "- Symptom: #{b['symptom']}", "- Root cause: #{b['root_cause']}", "- Fix notes: #{b['fix_notes']}" ]
+        lines << "- Review: #{assessments.dig(b['id'], 'assessment')}" if assessments[b["id"]]
+        b["tests"].reject { |t| t["outcome"] == "passed" }.each { |t| lines << "- Failing: `#{t['name']}`" }
+        lines << ""
+      end
+      lines += [ "## Your changes", "", *diff_blocks(r["your_changes"]), "## Reference fix", "", *diff_blocks(r["reference_changes"]) ]
+      lines += [ "## Assistant transcript", "" ]
+      @attempt.transcript.each do |m|
+        edits = Array(m["edits"]).any? ? " _(edited #{m['edits'].join(', ')})_" : ""
+        lines += [ "**#{m['role']}**#{m['open_file'].present? ? " (open: `#{m['open_file']}`)" : ''}#{edits}:", "", m["text"].to_s, "" ]
+      end
+      lines.join("\n")
+    end
+
+    def diff_blocks(changes)
+      list = Array(changes)
+      return [ "(none)", "" ] if list.empty?
+
+      list.flat_map { |c| [ "`#{c['path']}` (#{c['status']})", "```diff", c["diff"], "```", "" ] }
     end
 
     def duration

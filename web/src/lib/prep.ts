@@ -146,6 +146,7 @@ export function formatAttemptDate(iso: string): string {
 export const KIND_TITLES: Record<string, string> = {
   work_simulation: "Work Simulation",
   work_style: "Work Style Surveys",
+  repo_task: "AI-assisted repository task",
 };
 
 export const OUTCOME_LABELS: Record<string, string> = {

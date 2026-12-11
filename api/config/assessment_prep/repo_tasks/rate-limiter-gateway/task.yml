@@ -1,0 +1,56 @@
+slug: rate-limiter-gateway
+title: "API gateway rate limiter"
+summary: "Per-client request quotas for an internal API gateway, with plan-based limits and 429 responses."
+difficulty: medium
+time_limit_seconds: 3600
+prompt: |
+  This repository contains the rate-limiting middleware of an internal API gateway. Every request
+  carries an `X-Client-Id` header; the middleware looks up the client's plan, enforces that plan's
+  request quota over a rolling window, and answers `429 Too Many Requests` with a `Retry-After`
+  header when a client is over its limit. The README describes the algorithm and the response rules.
+
+  Use **Run tests** to run the visible suite.
+
+  ## Reported issues
+
+  1. **"Our traffic is getting throttled by someone else's."** (from the Globex team) Acme and Globex
+     are both mapped to the `pro` plan in the gateway config. Since Acme ran a big import this
+     morning, Globex's very first requests of the minute come back `429`, and their
+     `X-RateLimit-Remaining` header started at `0` instead of `99`. Walk-in clients without a plan
+     mapping say they have never seen this.
+  2. **"Retry-After is nonsense."** A `free`-plan client that makes 5 requests and then a 6th
+     immediately gets `Retry-After: 60000`. Expected `Retry-After: 60` (whole seconds, rounded up,
+     never `0`), as documented in the README.
+  3. **Feature request: rate-limit allowlist.** Internal services (for example our monitoring
+     service, client id `svc-monitor`) must be able to bypass rate limiting. Add an
+     `exempt_clients` option to `GatewayConfig`, a collection of client ids, defaulting to empty.
+     Requests from an exempt client must always be forwarded to the downstream handler, must not
+     use up any quota, and their responses must not carry any `X-RateLimit-*` headers. Exempt ids
+     are matched the same way plan mappings in `client_plans` are matched. Example:
+     `GatewayConfig(exempt_clients={"svc-monitor"})`, then 20 requests from `svc-monitor` in one
+     second should all get `200`; today the option is rejected outright.
+
+  ## Requirements
+
+  - Keep existing public function and class signatures (you may add new optional parameters).
+  - Existing behaviour must keep working.
+  - Hidden tests will check more cases than the visible ones.
+behaviours:
+  - id: b1
+    kind: bug
+    title: "Configured clients share one quota"
+    symptom: "Two clients that both have a plan mapping throttle each other; unmapped clients are unaffected."
+    root_cause: "gateway/store.py InMemoryStore.__init__ preloads logs with dict.fromkeys(preload, []), so every preloaded (configured) client id points at the same list object; record() appends to it and prune() rewrites it in place. Unmapped clients get a fresh list via setdefault, which is why walk-ins never see it. build_gateway (app.py) is what passes config.known_clients() as the preload."
+    fix_notes: "Give each preloaded client its own list, e.g. {cid: [] for cid in preload}. A symptom patch in the middleware or limiter (e.g. keying the store by plan+client, or dropping the preload in build_gateway) may hide the report but either changes the store contract or leaves InMemoryStore(preload=...) broken; hidden tests exercise the store directly and with differently-cased configured ids."
+  - id: b2
+    kind: bug
+    title: "Retry-After reported in milliseconds"
+    symptom: "A throttled request gets Retry-After: 60000 instead of 60."
+    root_cause: "gateway/limiter.py SlidingWindowLimiter.check computes retry_after from millisecond timestamps (oldest + window_ms - now) and stores it in Decision.retry_after, which models.py documents as seconds. utils.format_retry_after (the red herring) correctly ceils seconds and clamps to >= 1."
+    fix_notes: "Divide by 1000 in the limiter so Decision.retry_after is fractional seconds; the header formatter then rounds up correctly. Dividing in the middleware fixes the header but leaves Decision.retry_after wrong (hidden test checks it is 59.75 s); hardcoding 60 or using the plan window fails the partial-second, near-window-end and hourly-plan cases."
+  - id: b3
+    kind: feature
+    title: "Rate-limit allowlist (exempt_clients)"
+    symptom: "Internal services need to bypass limits; GatewayConfig has no exempt_clients option."
+    root_cause: "Not implemented: GatewayConfig (config.py) has no exempt_clients field and RateLimitMiddleware.__call__ (middleware.py) always calls the limiter."
+    fix_notes: "Add exempt_clients: Collection[str] = frozenset() to GatewayConfig plus a normalising membership check, and in the middleware return self.app(request) before calling the limiter when the (normalised) client is exempt. Comparing the raw header value against the raw configured ids fails the case/whitespace test; checking after limiter.check() consumes quota and adds headers; skipping only the 429 still records requests."

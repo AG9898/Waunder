@@ -313,6 +313,13 @@ What existing code or docs does this affect?>
 
 **Alternatives rejected:** Per-task model tiers (Option 2) — extra config/routing for no current benefit. A paid default — unnecessary spend for the MVP.
 
+**Exception (2026-12-11):** the owner-only assessment-prep repository task is not product
+generation: its IDE assistant and its post-grading review deliberately use stronger paid models
+(`PREP_ASSISTANT_MODEL`, default `anthropic/claude-haiku-5.5`; `PREP_REVIEW_MODEL`, default
+`anthropic/claude-sonnet-5.5`), because a free model's latency and rate limits would make a timed
+practice session unrealistic. Each call is owner-initiated and bounded (60 assistant messages per
+attempt; one review per graded attempt). Every product LLM call still uses `OPENROUTER_MODEL`.
+
 **Affects:** `api/` (OpenRouter client, scoring/draft jobs), `OPENROUTER_MODEL` default in [`ENV_VARS.md`](ENV_VARS.md). See also RESOLVED-06.
 
 ### RESOLVED-18 — Resume comes from the portfolio's JSON Resume via push-on-export, not PDF parsing

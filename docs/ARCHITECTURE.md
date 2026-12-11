@@ -115,6 +115,16 @@ going back, autosaves with `PATCH` on each step, counts down from Rails' `deadli
 timed simulation and submits on zero, and never retries a write. Everything it judges with
 (keys, scoring, coaching) comes back from Rails only after submit.
 
+The fourth step is the AI-assisted repository task (`repo-task-*.tsx`, lazy-loaded so CodeMirror
+stays out of the main bundle). The owner picks a scenario and opts in to an assistant mode before
+starting: chat only (sees the open file) or editing (sees the repo and may rewrite files). The IDE
+runs the visible pytest suite **in the browser** with Pyodide, in a module worker
+(`src/lib/pyodide/worker.ts`) that loads Pyodide from the jsDelivr CDN at the version pinned in
+`src/lib/pyodide/version.ts` and is terminated after 30s for a runaway loop. Files autosave with a
+debounced `PATCH`. Assistant messages go through Rails, which holds the OpenRouter key and the
+transcript. Submit freezes the files (`grading`); the browser then runs the visible and hidden
+suites and posts the outcomes to `grade`, and the review polls until Rails' written review lands.
+
 The web client's job detail (`web/src/components/job-detail/`) is
 `GET /api/job_posts/:id` plus a `GET /api/job_posts/:id/cover_letter_draft`, with five explicit
 writes and no Rails change. Opening a posting is a read: nothing on the screen creates an
@@ -414,7 +424,15 @@ the original browser `Host` header.
   with a frozen review snapshot. An in-progress attempt never exposes keys, rationales or
   principle tags; a submitted one is immutable (409 on resubmit). The review is also served as
   Markdown (`GET /api/prep/attempts/:id/report`, `bin/prep-report`) so an agent can go over it.
-  No LLM is involved; scoring is deterministic against the stored keys.
+  Scoring is deterministic against the stored keys. The AI-assisted repository task
+  (`config/assessment_prep/repo_tasks/<slug>/`: `task.yml`, `starter/`, `hidden/`, `reference/`)
+  is the one LLM user here: Rails proxies the IDE assistant (`POST .../assistant`, an OpenRouter
+  call per message that sees only what its mode allows, never the task notes or hidden tests),
+  releases hidden tests only once an attempt is frozen for `grading`, scores the browser's
+  reported hidden-test run (`AssessmentPrep::RepoTask::Scorer`: per-behaviour credit, -10 per
+  broken regression, 0 on a collection error), and has `ReviewRepoTaskJob` write the review. The
+  browser reports the outcomes, which is acceptable only because this is a single-owner practice
+  tool with nothing at stake.
 
 ### worker (Node + Playwright)
 - Executes **only** approved, structured submit tasks handed off by Rails.

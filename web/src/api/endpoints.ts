@@ -21,6 +21,7 @@
  * draft generation only, and `submitApplication` is the one function that dispatches a trusted
  * submit — it exists solely to be called from an explicit owner action.
  */
+import type { TestOutcome } from "../lib/pyodide/runner";
 import { apiGet, apiSend, type ApiRequestOptions } from "./http";
 import {
   ApplicationDraftEnvelopeSchema,
@@ -43,6 +44,7 @@ import {
   PrepAttemptSummaryEnvelopeSchema,
   PrepOverviewEnvelopeSchema,
   PrepReportEnvelopeSchema,
+  RepoTaskAssistantReplySchema,
   ProfileEnvelopeSchema,
   SubmitResultSchema,
   VapidPublicKeyEnvelopeSchema,
@@ -70,6 +72,7 @@ import type {
   PrepAttempt,
   PrepAttemptSummary,
   PrepOverview,
+  RepoTaskAssistantReply,
   Profile,
   ProfileEdit,
   PushSubscription,
@@ -669,6 +672,51 @@ export async function submitPrepAttempt(
     `/api/prep/attempts/${id}/submit`,
     PrepAttemptEnvelopeSchema,
     { ...options, json: { attempt: { responses } } },
+  );
+  return attempt;
+}
+
+/** `POST /api/prep/attempts` (repo_task) — start a repository task with the chosen assistant mode. */
+export async function startRepoTask(
+  scenario: string,
+  assistantMode: string,
+  options: ApiRequestOptions = {},
+): Promise<PrepAttempt> {
+  const { attempt } = await apiSend("POST", "/api/prep/attempts", PrepAttemptEnvelopeSchema, {
+    ...options,
+    json: { attempt: { kind: "repo_task", scenario, assistant_mode: assistantMode } },
+  });
+  return attempt;
+}
+
+/**
+ * `POST /api/prep/attempts/:id/assistant` — one message to the IDE assistant. Rails saves the
+ * working copy sent with it, applies any edits (edit mode only) and returns the updated files.
+ */
+export async function askRepoTaskAssistant(
+  id: number,
+  input: { message: string; open_file: string; files: Record<string, string> },
+  options: ApiRequestOptions = {},
+): Promise<RepoTaskAssistantReply> {
+  return apiSend(
+    "POST",
+    `/api/prep/attempts/${id}/assistant`,
+    RepoTaskAssistantReplySchema,
+    { ...options, json: input },
+  );
+}
+
+/** `POST /api/prep/attempts/:id/grade` — report the hidden-test run; Rails scores it. */
+export async function gradeRepoTask(
+  id: number,
+  results: { visible: TestOutcome[]; hidden: TestOutcome[] },
+  options: ApiRequestOptions = {},
+): Promise<PrepAttempt> {
+  const { attempt } = await apiSend(
+    "POST",
+    `/api/prep/attempts/${id}/grade`,
+    PrepAttemptEnvelopeSchema,
+    { ...options, json: { attempt: { results } } },
   );
   return attempt;
 }

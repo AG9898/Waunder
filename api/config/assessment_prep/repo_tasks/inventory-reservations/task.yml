@@ -1,0 +1,71 @@
+slug: inventory-reservations
+title: "Warehouse stock reservations"
+summary: "A fulfilment platform's stock reservation service: checkout holds, TTL expiry, an expiry sweeper and job handlers."
+difficulty: hard
+time_limit_seconds: 3600
+prompt: |
+  Northwind's checkout reserves stock through the `warehouse` package. A reservation holds units
+  for a time-to-live, then is committed, released or expired; a scheduled sweeper expires lapsed
+  reservations in bulk. Time comes from an injectable clock. The stock model and lifecycle rules are
+  documented in `README.md`.
+
+  Use **Run tests** to run the visible suite.
+
+  ## Reported issues
+
+  1. **Storefront: stock stays locked a moment too long.** A shopper reserved the last 5 widgets
+     at 10:00 with the default 15-minute hold. At exactly 10:15 another shopper was told only 5 of
+     10 were available and could not buy them; expected all 10 to be available at 10:15.
+  2. **Inventory audit: stock count went up after a cancellation.** A shelf with 10 widgets had a
+     5-unit reservation that timed out; checkout then sent a cancel (release) for it. Afterwards the
+     system reported 15 widgets available on a shelf holding 10. Expected: the release gives back
+     nothing (returns `0`) and 10 remain available.
+  3. **Ops: the expiry job crashes.** Our older scheduler definitions send the sweep time without a
+     UTC offset, e.g. `{"as_of": "2026-03-01T10:30:00"}`. Those runs fail with
+     `TypeError: can't compare offset-naive and offset-aware datetimes` whenever there are active
+     reservations. Expected: the sweep runs and expires everything that lapsed by 10:30 UTC.
+  4. **Feature request: partial release.** When a shopper lowers a quantity in their cart, checkout
+     needs to give back part of a reservation. Add an optional `quantity` argument:
+     `ReservationService.release(reservation_id, quantity=None)`.
+     - `quantity=None` keeps today's behaviour (release everything).
+     - A `quantity` smaller than the reservation's quantity returns that many units to available
+       stock; the reservation stays `active` with its `quantity` reduced by that amount and its
+       `expires_at` unchanged. Committing or expiring it later affects only the remaining units.
+     - Releasing exactly the remaining quantity is a full release (status becomes `released`).
+     - `quantity` must be a positive integer no greater than the reservation's current quantity;
+       otherwise raise `ValueError` and change nothing.
+     - The return value is the number of units returned to stock. A reservation that is already
+       released or expired returns `0`, as a full release does; a committed one raises
+       `ReservationStateError`.
+
+  ## Requirements
+
+  - Keep all existing public function and method signatures (adding the optional parameter above
+    is the only signature change).
+  - Existing behaviour must keep working.
+  - Hidden tests will check more cases than the visible ones.
+behaviours:
+  - id: b1
+    kind: bug
+    title: "Reservations still hold stock at their expiry instant"
+    symptom: "At exactly created_at + TTL the reserved units are still unavailable."
+    root_cause: "warehouse/models.py Reservation.is_active_at() uses `moment <= self.expires_at`; the README defines expires_at as the first instant the hold no longer applies, so it must be `<`. The symptom appears in ReservationService.available()/reserve(), but the predicate lives in models.py and is shared by lazy expiry, commit() and the sweeper."
+    fix_notes: "Change the comparison to `<` in is_active_at(). Patching only availability (e.g. a `<` check inside available()) leaves commit() accepting a reservation at its expiry instant and the sweeper skipping it; hidden tests check both. Subtracting a second from the TTL breaks the just-before-expiry regression."
+  - id: b2
+    kind: bug
+    title: "Releasing an expired reservation returns its units again"
+    symptom: "Release after expiry returns the quantity and available stock exceeds on_hand."
+    root_cause: "warehouse/reservations.py ReservationService.release() only short-circuits RELEASED (and raises for COMMITTED). An EXPIRED reservation, whose units were already given back by expire_reservation() (from the sweeper, or from release()'s own _expire_due() call), falls through, decrements StockItem.reserved a second time and is relabelled RELEASED."
+    fix_notes: "Return 0 for any non-ACTIVE, non-COMMITTED status (released or expired) without touching stock or status. Clamping `reserved` at zero hides the single-reservation report but fails a hidden test with a second live reservation on the same SKU, where the double decrement eats the other hold."
+  - id: b3
+    kind: bug
+    title: "Sweeper crashes on offset-less timestamps"
+    symptom: "Sweep with a naive as_of raises TypeError comparing naive and aware datetimes."
+    root_cause: "warehouse/sweeper.py ExpirySweeper.sweep() (and pending_count()) use `as_of` as given; stored expiries are aware UTC, so a naive as_of (from jobs.handle_sweep_job parsing an offset-less ISO string) makes the comparison in is_active_at() raise. clock.ensure_utc() already implements the README rule but the sweeper never calls it."
+    fix_notes: "Normalise with ensure_utc(as_of) in the sweeper. Appending '+00:00' in jobs.py fixes the job but not direct sweeper calls with a naive datetime; `as_of.replace(tzinfo=timezone.utc)` on every input relabels aware non-UTC times instead of converting them, and stripping tzinfo everywhere compares wall-clock times from different zones; hidden tests cover each."
+  - id: b4
+    kind: feature
+    title: "Partial release of a reservation"
+    symptom: "release() has no way to give back only part of a reservation."
+    root_cause: "Feature: ReservationService.release() in warehouse/reservations.py takes no quantity."
+    fix_notes: "Add `quantity: Optional[int] = None`; after the existing state checks, validate 1 <= quantity <= reservation.quantity (ValueError, no changes otherwise), decrement reserved by quantity, reduce reservation.quantity for a partial release or mark RELEASED when it equals the remainder, and return quantity. Hidden tests cover expiry unchanged, release-the-remainder, invalid values, and commit/expiry acting on the remaining units only."

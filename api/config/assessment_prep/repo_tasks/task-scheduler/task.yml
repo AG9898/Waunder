@@ -1,0 +1,66 @@
+slug: task-scheduler
+title: "In-process job scheduler"
+summary: "A priority job queue with retries, exponential backoff and a dead-letter list, driven by an injected clock."
+difficulty: hard
+time_limit_seconds: 3600
+prompt: |
+  `jobrunner` is an in-process job scheduler used by several back-office services. Handlers are
+  registered by name, jobs are submitted with a priority, and failed jobs are retried with
+  exponential backoff until they succeed or run out of attempts, at which point they go to a
+  dead-letter list. Time comes from an injected clock; nothing sleeps. The intended semantics
+  are in `README.md`.
+
+  Use **Run tests** to run the visible suite.
+
+  ## Reported issues
+
+  1. **Jobs with the same priority run out of order.** "Our nightly export submits 12 jobs at
+     priority 0 in one go. They ran as job-1, job-10, job-11, job-12, job-2, job-3, ... instead of
+     job-1 through job-12. The README says equal-priority jobs are first-in, first-out."
+  2. **Retry delays go past the configured maximum.** "With the default policy (1 s base, x2,
+     60 s max) the 7th retry waits **64 s**; it should wait **60 s**, and every later retry
+     should also wait 60 s. Separately, a service configured for a fixed 5 s retry interval
+     (`BackoffPolicy(base_delay=5, multiplier=1, max_delay=30)`) crashes the first time a job
+     fails."
+  3. **Jobs get one attempt too many.** "We set `max_attempts=3` on a job whose downstream is
+     down. The handler was called **4** times before the job reached the dead-letter list. We
+     expected 3 calls, then dead-lettered."
+  4. **Feature request: cancel a job.** Implement `Scheduler.cancel(job_id) -> bool`:
+     - If the job is waiting to run (state `pending` or `retry_wait`), cancel it and return
+       `True`. Its state becomes `"cancelled"`, its `next_run_at` becomes `None`, its handler is
+       never called again, it is not added to the dead-letter list, and it no longer counts in
+       `pending_count()` or `next_due_at()`.
+     - If the job has already finished (`succeeded`, `dead` or already `cancelled`), change
+       nothing and return `False`.
+     - An id that was never submitted raises `UnknownJobError`, as `status()` does.
+
+  ## Requirements
+
+  - Keep the public function signatures as they are.
+  - Existing behaviour must keep working.
+  - Hidden tests will check more cases than the visible ones.
+behaviours:
+  - id: b1
+    kind: bug
+    title: "Equal-priority jobs are not FIFO"
+    symptom: "Jobs submitted together at the same priority run in an order like job-1, job-10, job-11, job-2."
+    root_cause: "scheduler/queue.py JobQueue.push() orders the ready heap by (-priority, submitted_at, job.id). Jobs submitted at the same clock time tie on submitted_at, so the string id decides, and 'job-10' < 'job-2' lexicographically (caller-supplied ids sort alphabetically)."
+    fix_notes: "Use a monotonically increasing insertion counter (itertools.count) as the tie-breaker after priority. Zero-padding the generated ids in ids.py is the tempting red herring: it changes the public id format (job-10 is expected) and still reorders caller-supplied ids like 'zeta'/'alpha'. Sorting on the numeric suffix fails the same way."
+  - id: b2
+    kind: bug
+    title: "Backoff cap enforced only through the exponent"
+    symptom: "Retry delays overshoot max_delay (64 s instead of 60 s), and multiplier=1 crashes."
+    root_cause: "scheduler/backoff.py delay_for() never compares the delay with max_delay; it only clamps the exponent with _max_exponent(), whose int(log(...)) + 1 rounds up to the first power that exceeds the cap. math.log(x, 1) also divides by log(1) = 0, so a constant (multiplier 1) policy raises ZeroDivisionError."
+    fix_notes: "Return min(computed delay, max_delay) (keeping an exponent clamp, or an early return, so huge attempt counts cannot overflow), and handle multiplier == 1. Dropping the '+ 1' instead makes the default policy top out at 32 s, never reaching 60; hard-coding 60 fails the non-power cap (5 s x3, max 100) and the scheduler-level gaps test."
+  - id: b3
+    kind: bug
+    title: "Dead-lettered one attempt late"
+    symptom: "max_attempts=3 lets the handler run 4 times."
+    root_cause: "scheduler/retry.py RetryPolicy.should_retry() returns attempts <= max_attempts, but Scheduler._execute() has already incremented attempts for the run that just failed, so after the 3rd failure it still retries. The symptom shows in the scheduler; the off-by-one is in the retry policy."
+    fix_notes: "Use attempts < max_attempts. Passing max_attempts - 1 into the job at submit, or incrementing attempts after the handler, are symptom patches: status() then reports the wrong max_attempts or attempts, the dead letter records the wrong attempt count, and max_attempts=1 breaks."
+  - id: b4
+    kind: feature
+    title: "Cancel a pending job"
+    symptom: "There is no way to withdraw a queued or retrying job."
+    root_cause: "Feature: Scheduler.cancel() is a stub; JobState has no cancelled state, and JobQueue can only pop, not remove."
+    fix_notes: "Add JobState.CANCELLED, remove the job from the ready/delayed heaps (or skip cancelled entries lazily, but then next_due_at() must ignore them too), set next_run_at to None, return True/False by state, and let store.get raise UnknownJobError. Implementations that only flip the state still run a cancelled retry when the clock advances, or leave next_due_at() pointing at it; the promotion step in run_once must not turn a cancelled job back into pending."

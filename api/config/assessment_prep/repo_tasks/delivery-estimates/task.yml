@@ -1,0 +1,66 @@
+slug: delivery-estimates
+title: "Promised delivery dates"
+summary: "A service that computes the ship date and promised delivery date shown at checkout."
+difficulty: hard
+time_limit_seconds: 3600
+prompt: |
+  This repository computes the promised delivery date shown to customers at checkout. It converts
+  the order time to the warehouse's local time and applies the warehouse's order cutoff, adds the
+  warehouse's handling time and the carrier's transit time in business days (skipping weekends and
+  each region's holidays), and caches estimates. It also re-estimates the delivery date once a
+  parcel has actually been handed to the carrier. The README describes the rules.
+
+  Use **Run tests** to run the visible suite.
+
+  ## Reported issues
+
+  1. **"Afternoon orders on the West Coast are promised a day late."** An order to warehouse
+     `SEA-1` (cutoff 14:00 local) placed at `2027-02-02T21:30:00Z`, which is 13:30 in Seattle,
+     gets ship date 2027-02-04. It was placed before the cutoff, so it should ship 2027-02-03.
+     Customer support says the problem shows up in other regions too, and sometimes in the other
+     direction.
+  2. **"We promised a ship date on a public holiday."** An order to `SEA-1` placed at
+     `2027-01-15T12:00:00Z` (Friday morning in Seattle) was promised ship date 2027-01-18, which is
+     a US holiday when the warehouse is closed. Expected ship date: 2027-01-19. Holidays seem to be
+     handled correctly for the carrier part of the journey.
+  3. **"Wrong delivery date for European customers, but only sometimes."** Two customers ordered
+     from warehouse `NYC-2` with carrier `swiftpost` / `standard` at the same time
+     (`2027-01-04T12:00:00Z`). The customer in `us-east` was correctly promised 2027-01-07. The
+     customer in `eu-central` was also promised 2027-01-07, but 2027-01-06 is a holiday there and
+     they should have been promised 2027-01-08. When support re-ran the European order on its
+     own, it came out right.
+  4. **"Weekend handovers get an extra day."** A parcel handed to the carrier on Saturday
+     2027-02-06 with 2 transit days (`swiftpost` / `standard`, destination `us-east`) is
+     re-estimated for Wednesday 2027-02-10. Counting two business days after the Saturday handover
+     gives Tuesday 2027-02-09.
+
+  ## Requirements
+
+  - Keep existing public function and class signatures.
+  - Existing behaviour must keep working.
+  - Hidden tests will check more cases than the visible ones.
+behaviours:
+  - id: b1
+    kind: bug
+    title: "Cutoff compared against UTC wall-clock time"
+    symptom: "Orders near the cutoff are assigned to the wrong processing day, in whichever direction the region's UTC offset points."
+    root_cause: "delivery/timeutils.py to_local() uses moment.replace(tzinfo=zone), which relabels the UTC wall-clock time as local instead of converting it, so DeliveryEstimator.order_day (service.py) compares the UTC hour against the local cutoff. The service code that uses it looks correct."
+    fix_notes: "Use moment.astimezone(zone). A symptom patch that shifts by -8 hours, or special-cases us-west in the service, fails the Bangalore (+5:30), Frankfurt (exactly-at-cutoff) and Los Angeles same-day cases, and a hidden test checks to_local directly."
+  - id: b2
+    kind: bug
+    title: "Handling days ignore the warehouse's holidays"
+    symptom: "Ship dates can land on, or count through, a holiday in the warehouse's region; transit is fine."
+    root_cause: "delivery/service.py DeliveryEstimator._ship_date calls add_business_days for the processing-day roll and for the handling days without a holidays argument, so it defaults to weekends only. The transit step passes destination.holidays correctly."
+    fix_notes: "Pass the warehouse region's holidays (self.catalog.region(warehouse.region).holidays) to both calls. Bumping the ship date when it lands on a holiday misses a holiday counted in the middle of a 2-day handling window (FRA-1); using the destination's holidays fails the BLR-1 to us-east and SEA-1 to eu-central cases; forgetting the processing-day roll fails the order-placed-on-a-holiday case."
+  - id: b3
+    kind: bug
+    title: "Estimate cache ignores the destination region"
+    symptom: "An estimate for one destination region is served for an identical order going to another region."
+    root_cause: "delivery/cache.py EstimateCache.key_for builds the key from warehouse, carrier, service and order day but omits quote.destination_region, although QuoteKey carries it and transit holidays depend on it. The symptom shows up in service.py estimate()."
+    fix_notes: "Add quote.destination_region to the key. Disabling the cache, or clearing it per call, fixes the report but breaks the cache-hit regression tests; keying on the whole order would defeat caching across orders (different order ids and times must still hit)."
+  - id: b4
+    kind: bug
+    title: "Business days counted one too many from a non-business start"
+    symptom: "N business days after a weekend or holiday date comes out a day late; weekday starts are correct."
+    root_cause: "delivery/business_days.py add_business_days rolls a non-business start date forward to the next business day before counting, so that rolled-to day is never counted. Its docstring says the start is never counted and only days == 0 should roll forward. The estimate path never sees it (its inputs are already business days); reestimate() does."
+    fix_notes: "Only roll forward when days == 0; otherwise step next_business_day N times from the raw start. Special-casing Saturday, or subtracting a day in reestimate(), fails the Sunday, holiday-start and direct add_business_days tests; removing the roll entirely breaks the days == 0 regression (processing day for weekend orders)."

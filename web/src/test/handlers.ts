@@ -69,8 +69,71 @@ export const prepOverview: PrepOverview = {
   sections: [
     { kind: "work_simulation", title: "Work Simulation", summary: "A simulated workday." },
     { kind: "work_style", title: "Work Style Surveys", summary: "Two questionnaires." },
+    { kind: "repo_task", title: "AI-assisted repository task", summary: "Fix a repo with an assistant." },
   ],
   attempts: [],
+  repo_task: {
+    scenarios: [
+      { slug: "fx-calc", title: "Calculator service", summary: "A small calculator.", difficulty: "easy" },
+      { slug: "fx-queue", title: "Job queue", summary: "A small queue.", difficulty: "hard" },
+    ],
+    assistant_modes: [
+      { id: "read_only", label: "Chat only", summary: "Sees the open file; you make every edit." },
+      { id: "edit", label: "Can edit files", summary: "Sees the repository and can rewrite files." },
+    ],
+    assistant_model: "anthropic/claude-haiku-5.5",
+    review_model: "anthropic/claude-sonnet-5.5",
+  },
+};
+
+/** The fields a non-repository attempt carries empty. */
+export const emptyRepoTaskFields = {
+  scenario: "",
+  assistant_mode: "",
+  task: { slug: "", title: "", difficulty: "", prompt: "" },
+  starter: {},
+  files: {},
+  hidden_tests: {},
+  test_runs: 0,
+  transcript: [],
+  repo_result: null,
+};
+
+/** An in-progress repository task with a two-file repo and the chat-only assistant. */
+export const prepRepoTaskAttempt: PrepAttempt = {
+  id: 9,
+  kind: "repo_task",
+  status: "in_progress",
+  score: null,
+  verdict: "",
+  band: "",
+  item_count: 0,
+  answered_count: 0,
+  started_at: "2026-12-11T10:00:00Z",
+  completed_at: "",
+  duration_seconds: null,
+  title: "AI-assisted repository task",
+  time_limit_seconds: 3600,
+  deadline_at: "2099-01-01T00:00:00Z",
+  responses: {},
+  intro: "",
+  items: [],
+  result: null,
+  scenario: "fx-calc",
+  assistant_mode: "read_only",
+  task: { slug: "fx-calc", title: "Calculator service", difficulty: "easy", prompt: "Fix add." },
+  starter: {
+    "calc/ops.py": "def add(a, b):\n    return a - b\n",
+    "tests/test_ops.py": "from calc.ops import add\n",
+  },
+  files: {
+    "calc/ops.py": "def add(a, b):\n    return a - b\n",
+    "tests/test_ops.py": "from calc.ops import add\n",
+  },
+  hidden_tests: {},
+  test_runs: 0,
+  transcript: [],
+  repo_result: null,
 };
 
 /** An in-progress simulation attempt: two items, no keys (Rails withholds them). */
@@ -134,6 +197,7 @@ export const prepSimulationAttempt: PrepAttempt = {
     },
   ],
   result: null,
+  ...emptyRepoTaskFields,
 };
 
 const intake: IntakeStatus = {

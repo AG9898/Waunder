@@ -56,6 +56,9 @@ export default defineConfig({
       injectManifest: { globPatterns: ["**/*.{js,css,html,svg,woff2}"] },
     }),
   ],
+  // The Python test runner (src/lib/pyodide/worker.ts) is a module worker: it loads Pyodide
+  // from its CDN with a native dynamic import, which a classic (iife) worker cannot do.
+  worker: { format: "es" },
   server: {
     port: 8000,
     proxy: {

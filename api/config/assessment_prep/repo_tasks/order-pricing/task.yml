@@ -1,0 +1,50 @@
+slug: order-pricing
+title: "Checkout pricing service"
+summary: "An online store's checkout pricing package: line discounts, coupon codes, regional sales tax and shipping."
+difficulty: medium
+time_limit_seconds: 3600
+prompt: |
+  Brightcart's checkout calls the `shop` package to price a shopper's cart. `PricingService.quote()`
+  applies bulk (line-item) discounts, coupon codes, a free-shipping threshold and regional sales tax,
+  and returns the breakdown shown on the checkout page. The pricing rules, including rounding and
+  coupon stacking, are documented in `README.md`.
+
+  Use **Run tests** to run the visible suite.
+
+  ## Reported issues
+
+  1. **Finance: quotes are off by a cent.** Our ledger does not reconcile with checkout on some
+     orders. Example: a single $4.24 paperback shipped to Texas (6.25% tax) is quoted $0.26 tax; the
+     ledger says $0.27. Finance confirmed the README rounding rule is correct and should hold for
+     every amount on a quote, not just this one.
+  2. **Customer support: stacked coupons give the wrong total.** A customer buying a $50.00 desk lamp
+     entered `FIVEOFF` ($5 off) and `TENPCT` (10% off). Per the stacking rules she should pay $40.00
+     for the merchandise; checkout charged $40.50.
+  3. **Ops: free shipping is given away.** A customer with a $50.00 lamp and the `TENPCT` coupon
+     (merchandise $45.00) was not charged shipping. Expected standard shipping of $5.99 and a total of
+     $50.99 (Oregon, no tax); actual total was $45.00.
+
+  ## Requirements
+
+  - Keep all public function and method signatures unchanged.
+  - Existing behaviour must keep working.
+  - Hidden tests will check more cases than the visible ones.
+behaviours:
+  - id: b1
+    kind: bug
+    title: "Half-cent amounts round down"
+    symptom: "Tax on $4.24 in TX is $0.26 instead of $0.27; other half-cent amounts are also a cent low."
+    root_cause: "shop/money.py round_money() calls amount.quantize(CENT) with no rounding argument, so it uses the decimal context default, ROUND_HALF_EVEN (banker's rounding). A tie whose preceding digit is even rounds down. The README requires half-up for every computed amount; tax, percentage coupons and bulk discounts all go through round_money()."
+    fix_notes: "Pass rounding=ROUND_HALF_UP in round_money(), the one shared helper. A tempting patch rounds half-up only inside tax.compute_tax (where the visible test points): it fixes tax but percentage-coupon and bulk-discount ties (e.g. 10% of $12.25, 5% of $10.50) stay a cent off, and hidden tests check those. Special-casing the $4.24 example fails the other regions."
+  - id: b2
+    kind: bug
+    title: "Fixed coupons applied before percentage coupons"
+    symptom: "FIVEOFF + TENPCT on $50.00 gives $40.50 merchandise instead of $40.00."
+    root_cause: "shop/models.py APPLICATION_RANK ranks FIXED 0 and PERCENT 1. coupons.CouponBook.resolve() sorts ascending by that rank, so the fixed coupon is always subtracted first and the percentage is taken of a smaller amount, contrary to the README (percentage first). The symptom shows in pricing.py, the cause is a table in models.py."
+    fix_notes: "Swap the ranks (PERCENT 0, FIXED 1); resolve() then returns percentage-first and applied_coupons is in application order. Patching pricing.py to re-sort the coupons also works if done generally, but special-casing the typed order (e.g. reversing the list) or the example codes fails hidden tests with other codes, both typed orders, the applied_coupons order, and a cart with a bulk discount."
+  - id: b3
+    kind: bug
+    title: "Free shipping checked against the pre-discount subtotal"
+    symptom: "A $50 lamp with a 10% coupon ($45 merchandise) ships free."
+    root_cause: "shop/pricing.py PricingService.quote() calls shipping_cost(items_subtotal, ...), the gross subtotal before bulk discounts and coupons. The README says eligibility uses the merchandise total after all discounts and coupons."
+    fix_notes: "Pass merchandise_total to shipping_cost(). shipping.py itself is correct (>= threshold is intended). Subtracting only the coupon discount from items_subtotal fixes the reported case but fails a hidden test where a bulk discount alone drops the order below $50; changing >= to > breaks the inclusive-threshold regression test."

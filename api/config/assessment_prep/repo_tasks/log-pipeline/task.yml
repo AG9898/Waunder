@@ -1,0 +1,52 @@
+slug: log-pipeline
+title: "Access-log analytics pipeline"
+summary: "A small service that turns raw web access logs into a paginated per-endpoint traffic report."
+difficulty: easy
+time_limit_seconds: 3600
+prompt: |
+  `logreport` parses web access logs and produces a per-endpoint report (request count, error
+  rate and p95 latency), sorted and paginated for a dashboard. The log format and the report
+  rules are documented in `README.md`.
+
+  Use **Run tests** to run the visible suite.
+
+  ## Reported issues
+
+  1. **p95 latency looks far too low.** On-call reports: "`/api/search` had 20 requests in the
+     window. The first two took 950 ms and 900 ms, the other 18 took between 10 and 27 ms. The
+     report shows a p95 of **26.0 ms**; by the definition in the README it should be **900.0 ms**."
+  2. **Requests disappear after a bad line.** "One of our log files has a truncated line in the
+     middle (line 3 of 5). The report says `skipped: 1`, which is right, but `parsed: 2`: the two
+     valid requests after the bad line are missing. Expected `parsed: 4, skipped: 1`."
+  3. **Feature request: group endpoints by id.** "The report lists `/users/123`, `/users/456`,
+     `/users/789` ... as separate endpoints, so it runs to hundreds of rows. Please group them."
+     Specification: when building the endpoint name, every path segment made only of the digits
+     `0-9` is replaced by `{id}` (`/orders/123/items/45` becomes `/orders/{id}/items/{id}`), so
+     those requests are counted together. Segments that mix letters and digits (`v2`, `abc123`)
+     are kept as they are. The existing rules (query string, fragment and trailing slash removed)
+     still apply.
+
+  ## Requirements
+
+  - Keep the public function signatures as they are.
+  - Existing behaviour must keep working.
+  - Hidden tests will check more cases than the visible ones.
+behaviours:
+  - id: b1
+    kind: bug
+    title: "p95 latency computed on unsorted latencies"
+    symptom: "The p95 column is wrong whenever an endpoint's slow requests are not the last ones in the log."
+    root_cause: "logs/aggregate.py to_rows() passes stats.latencies (kept in log order) straight to logs/stats.py percentile(), whose contract is that its input is already sorted ascending. The percentile maths itself is correct."
+    fix_notes: "Sort the latencies before calling percentile (in to_rows, or by making percentile sort its own copy). Rewriting the percentile formula is a red herring: the rank calculation is right and the visible already-sorted test proves it. Special-casing large endpoints or the reported example still fails hidden tests with three requests, descending input, and sort_by='p95'."
+  - id: b2
+    kind: bug
+    title: "One malformed line ends the parse"
+    symptom: "Every request after the first malformed line is missing from the report, while skipped shows 1."
+    root_cause: "logs/ingest.py read_entries() wraps the whole for-loop in try/except MalformedLineError, so the first exception exits the loop; the except clause counts one skip and returns. parse_line() raises correctly."
+    fix_notes: "Move the try/except inside the loop around parse_line so each bad line is counted and the loop continues. Pre-filtering only lines that look truncated (e.g. by field count) fails hidden tests with a bad timestamp, an out-of-range status, several bad lines, and a malformed first line."
+  - id: b3
+    kind: feature
+    title: "Group numeric path segments as {id}"
+    symptom: "Endpoints that differ only by numeric ids are reported as separate rows."
+    root_cause: "Feature: logs/normalize.py normalize_path() strips query, fragment and trailing slash but has no id handling; aggregate() already groups by normalize_path, so that is the one place to add it."
+    fix_notes: "In normalize_path, after the existing stripping, replace each segment that fully matches [0-9]+ with {id}. Doing it in the report layer after aggregation leaves counts and percentiles unmerged. A regex like /\\d+ without segment anchoring also rewrites v2 or abc123, which the regression tests check; replacing only the last segment misses /orders/{id}/items/{id}."

@@ -43,6 +43,37 @@ module AssessmentPrep
       style.fetch("sections")
     end
 
+    # The AI-assisted repository tasks, one directory each under repo_tasks/:
+    # task.yml (prompt + secret behaviour notes), starter/ (the repo as handed
+    # out), hidden/ (grading tests) and reference/ (the files a correct fix
+    # changes). Validated by web/scripts/check-repo-tasks.mjs in Pyodide.
+    def repo_tasks
+      @repo_tasks ||= Dir.glob((@dir || DIR).join("repo_tasks/*/task.yml")).sort.to_h do |path|
+        root = Pathname(path).dirname
+        task = YAML.safe_load_file(path, permitted_classes: [], aliases: false)
+        task = task.merge(
+          "starter" => read_tree(root.join("starter")),
+          "hidden" => read_tree(root.join("hidden")),
+          "reference" => read_tree(root.join("reference"))
+        )
+        [ task.fetch("slug"), task.freeze ]
+      end.freeze
+    end
+
+    def repo_task(slug)
+      repo_tasks[slug]
+    end
+
+    def read_tree(root)
+      return {} unless root.directory?
+
+      Dir.glob(root.join("**/*")).sort.filter_map do |path|
+        next if File.directory?(path) || path.include?("__pycache__")
+
+        [ Pathname(path).relative_path_from(root).to_s, File.read(path) ]
+      end.to_h
+    end
+
     def item(kind, id)
       case kind
       when "work_simulation" then simulation_items[id]
@@ -57,7 +88,7 @@ module AssessmentPrep
     end
 
     def reset!
-      @principles = @coding = @simulation = @style = @simulation_items = @style_items = nil
+      @principles = @coding = @simulation = @style = @simulation_items = @style_items = @repo_tasks = nil
     end
 
     def load(name)

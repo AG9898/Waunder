@@ -20,6 +20,28 @@ RSpec.describe AssessmentPrep::Bank do
     expect(coding["resources"].map { |r| r["url"] }).to all(start_with("https://"))
   end
 
+  describe "repository tasks" do
+    let(:tasks) { described_class.repo_tasks }
+
+    it "ships six scenarios, each with a prompt, behaviours and the three file trees" do
+      expect(tasks.size).to eq(6)
+      tasks.each do |slug, task|
+        expect(task).to include("slug" => slug, "time_limit_seconds" => 3600)
+        expect(task.values_at("title", "summary", "prompt")).to all(be_present)
+        expect(%w[easy medium hard]).to include(task["difficulty"])
+        expect(task["behaviours"]).to all(include("id", "kind", "title", "symptom", "root_cause", "fix_notes"))
+        expect(task["starter"]).to be_present
+        expect(task["hidden"].keys).to all(match(/\Atest_hidden_\w+\.py\z/))
+        expect(task["reference"].keys - task["starter"].keys).to be_empty
+        expect(AssessmentPrep::RepoTask::Files.normalize(task["starter"])).to eq(task["starter"])
+      end
+    end
+
+    it "keeps hidden-test file names unique across the flat grading directory" do
+      tasks.each_value { |task| expect(task["hidden"].keys.map { |p| File.basename(p) }.uniq.size).to eq(task["hidden"].size) }
+    end
+  end
+
   describe "work simulation bank" do
     let(:items) { described_class.simulation.fetch("items") }
 
