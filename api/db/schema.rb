@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gist"
   enable_extension "pg_catalog.plpgsql"
@@ -265,6 +265,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_160000) do
     t.index ["kind", "created_at"], name: "index_prep_attempts_on_kind_and_created_at"
     t.check_constraint "kind::text = ANY (ARRAY['work_simulation'::character varying, 'work_style'::character varying, 'repo_task'::character varying]::text[])", name: "prep_attempts_kind_check"
     t.check_constraint "status::text = ANY (ARRAY['in_progress'::character varying, 'grading'::character varying, 'completed'::character varying]::text[])", name: "prep_attempts_status_check"
+  end
+
+  create_table "prep_problem_notes", force: :cascade do |t|
+    t.string "category"
+    t.datetime "created_at", null: false
+    t.string "difficulty"
+    t.text "notes", default: "", null: false
+    t.string "problem_slug", null: false
+    t.text "solution", default: "", null: false
+    t.string "source", default: "blind75", null: false
+    t.string "status", default: "not_started", null: false
+    t.string "title"
+    t.datetime "updated_at", null: false
+    t.string "url"
+    t.index ["problem_slug"], name: "index_prep_problem_notes_on_problem_slug", unique: true
+    t.check_constraint "difficulty IS NULL OR (difficulty::text = ANY (ARRAY['easy'::character varying, 'medium'::character varying, 'hard'::character varying]::text[]))", name: "prep_problem_notes_difficulty_check"
+    t.check_constraint "source::text = ANY (ARRAY['blind75'::character varying, 'custom'::character varying]::text[])", name: "prep_problem_notes_source_check"
+    t.check_constraint "status::text = ANY (ARRAY['not_started'::character varying, 'attempted'::character varying, 'solved'::character varying, 'review'::character varying]::text[])", name: "prep_problem_notes_status_check"
   end
 
   create_table "profiles", force: :cascade do |t|

@@ -93,6 +93,8 @@ export const queryKeys = {
     root: () => [ROOT, "prep"] as const,
     overview: () => [ROOT, "prep", "overview"] as const,
     attempt: (id: number) => [ROOT, "prep", "attempt", id] as const,
+    /** The coding-practice checklist (Blind 75 + the owner's own problems). */
+    problems: () => [ROOT, "prep", "problems"] as const,
   },
 
   push: {

@@ -115,6 +115,13 @@ going back, autosaves with `PATCH` on each step, counts down from Rails' `deadli
 timed simulation and submits on zero, and never retries a write. Everything it judges with
 (keys, scoring, coaching) comes back from Rails only after submit.
 
+The coding-practice checklist (`problems.tsx`, `problem-editor.tsx`, `problem-new.tsx`, routes
+`/prep/problems`, `/prep/problems/new`, `/prep/problems/:slug`) lists the Blind 75 by category in
+native `<details>` groups plus the owner's own problems, each with a status select that writes
+one `PATCH` per change. The problem editor (CodeMirror lazy-loaded, as in the repository task)
+autosaves status, notes and solution about 1.5 s after the last edit, sends one write at a time,
+shows a failed save with a manual Save button, and never retries by itself.
+
 The fourth step is the AI-assisted repository task (`repo-task-*.tsx`, lazy-loaded so CodeMirror
 stays out of the main bundle). The owner picks a scenario and opts in to an assistant mode before
 starting: chat only (sees the open file) or editing (sees the repo and may rewrite files). The IDE
@@ -433,6 +440,16 @@ the original browser `Host` header.
   broken regression, 0 on a collection error), and has `ReviewRepoTaskJob` write the review. The
   browser reports the outcomes, which is acceptable only because this is a single-owner practice
   tool with nothing at stake.
+- Owns the **coding-practice checklist** (`/api/prep/problems`): the Blind 75 list is config
+  (`config/assessment_prep/blind75.yml`, read through `AssessmentPrep::Bank.blind75`) and the
+  owner's progress is `prep_problem_notes`, one row per touched problem keyed by `problem_slug`
+  (`source` `blind75` must match a bank slug; `source` `custom` rows carry their own title, url,
+  difficulty and category, and get a server-generated slug). `AssessmentPrep::Problems` merges
+  the two for `GET /api/prep/problems` (`{categories, custom, summary}`), serves `PATCH` (upsert,
+  404 unknown slug, 422 bad status or text over 100 KB), `POST` (custom only) and `DELETE` (custom
+  only; 422 for Blind 75), renders the Markdown export (`GET /api/prep/problems/report`,
+  `bin/prep-problems`), and applies the all-or-nothing idempotent JSON import
+  (`bin/prep-problems-import PATH.json`, `{version: 1, problems: [...]}`). No LLM is involved.
 
 ### worker (Node + Playwright)
 - Executes **only** approved, structured submit tasks handed off by Rails.

@@ -80,6 +80,19 @@ Be honest about the current state — most of the suite is still to be written.
 - **web/** — `src/components/prep/repo-task.test.tsx` (overview opt-in, IDE autosave/test run/
   assistant, grader, review; fake `PythonRunner` and a textarea standing in for CodeMirror) and
   `src/lib/repo-task.test.ts`.
+- **api/** — coding-practice checklist: `spec/requests/api/prep_problems_spec.rb` (auth gating,
+  the merged payload, Blind 75 upsert keeping unsent fields, 404/422 paths incl. the 100 KB cap,
+  custom create/edit/delete with slug dedupe, the Markdown report), `spec/models/prep_problem_note_spec.rb`
+  (bank-slug and custom-title validation, check constraints, slug generation),
+  `spec/services/assessment_prep/problems_spec.rb` (summary counts, Markdown export, idempotent
+  all-or-nothing import), `bank_spec.rb` (the real `blind75.yml`: 75 unique slugs, NeetCode
+  category order, required keys, no hint fields), and `spec/bin/prep_problems_spec.rb` (subprocess
+  smoke of `bin/prep-problems` + `bin/prep-problems-import` through `ContainerGemEnv`; this group
+  runs without a transaction because the executables write through their own connection).
+- **web/** — `src/components/prep/problems.test.tsx`: the checklist (progress, category order,
+  links, difficulty pill, status PATCH + refetch, a failed status write not retried), the problem
+  editor (debounced autosave of notes + solution, preview, failed autosave with a manual Save and
+  no automatic retry, custom-problem delete, no delete for Blind 75), and adding a problem.
 - **web/** — `src/components/prep/prep.test.tsx`: the overview, starting an attempt, the
   forward-only runner (autosave PATCH, rank default order submitted, no keys before submit), and
   the review (verdict, flags, coaching, per-item key vs. answer, Markdown copy).

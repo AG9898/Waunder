@@ -43,6 +43,8 @@ import {
   PrepAttemptEnvelopeSchema,
   PrepAttemptSummaryEnvelopeSchema,
   PrepOverviewEnvelopeSchema,
+  PrepProblemEnvelopeSchema,
+  PrepProblemsSchema,
   PrepReportEnvelopeSchema,
   RepoTaskAssistantReplySchema,
   ProfileEnvelopeSchema,
@@ -72,6 +74,9 @@ import type {
   PrepAttempt,
   PrepAttemptSummary,
   PrepOverview,
+  PrepProblem,
+  PrepProblemEdit,
+  PrepProblems,
   RepoTaskAssistantReply,
   Profile,
   ProfileEdit,
@@ -698,12 +703,10 @@ export async function askRepoTaskAssistant(
   input: { message: string; open_file: string; files: Record<string, string> },
   options: ApiRequestOptions = {},
 ): Promise<RepoTaskAssistantReply> {
-  return apiSend(
-    "POST",
-    `/api/prep/attempts/${id}/assistant`,
-    RepoTaskAssistantReplySchema,
-    { ...options, json: input },
-  );
+  return apiSend("POST", `/api/prep/attempts/${id}/assistant`, RepoTaskAssistantReplySchema, {
+    ...options,
+    json: input,
+  });
 }
 
 /** `POST /api/prep/attempts/:id/grade` — report the hidden-test run; Rails scores it. */
@@ -722,11 +725,67 @@ export async function gradeRepoTask(
 }
 
 /** `GET /api/prep/attempts/:id/report` — the review as Markdown, for pasting to an agent. */
-export async function fetchPrepReport(id: number, options: ApiRequestOptions = {}): Promise<string> {
+export async function fetchPrepReport(
+  id: number,
+  options: ApiRequestOptions = {},
+): Promise<string> {
   const { report } = await apiGet(
     `/api/prep/attempts/${id}/report`,
     PrepReportEnvelopeSchema,
     options,
   );
   return report;
+}
+
+/** Guards a problem slug before it is interpolated into a path (Rails' own slug shape). */
+function problemSlug(slug: string): string {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    throw new TypeError(
+      `problem slug must be lowercase words joined by dashes, got ${JSON.stringify(slug)}`,
+    );
+  }
+  return slug;
+}
+
+/** `GET /api/prep/problems` — the Blind 75 checklist plus the owner's own problems. */
+export function fetchPrepProblems(options: ApiRequestOptions = {}): Promise<PrepProblems> {
+  return apiGet("/api/prep/problems", PrepProblemsSchema, options);
+}
+
+/** `GET /api/prep/problems/report` — every touched problem as Markdown, for an agent review. */
+export async function fetchPrepProblemsReport(options: ApiRequestOptions = {}): Promise<string> {
+  const { report } = await apiGet("/api/prep/problems/report", PrepReportEnvelopeSchema, options);
+  return report;
+}
+
+/** `POST /api/prep/problems` — add a problem outside the Blind 75; Rails picks the slug. */
+export async function createPrepProblem(
+  input: PrepProblemEdit & { title: string },
+  options: ApiRequestOptions = {},
+): Promise<PrepProblem> {
+  const { problem } = await apiSend("POST", "/api/prep/problems", PrepProblemEnvelopeSchema, {
+    ...options,
+    json: { problem: input },
+  });
+  return problem;
+}
+
+/** `PATCH /api/prep/problems/:slug` — save the fields sent; the rest are left as they are. */
+export async function updatePrepProblem(
+  slug: string,
+  edit: PrepProblemEdit,
+  options: ApiRequestOptions = {},
+): Promise<PrepProblem> {
+  const { problem } = await apiSend(
+    "PATCH",
+    `/api/prep/problems/${problemSlug(slug)}`,
+    PrepProblemEnvelopeSchema,
+    { ...options, json: { problem: edit } },
+  );
+  return problem;
+}
+
+/** `DELETE /api/prep/problems/:slug` — custom problems only (Rails answers 422 otherwise). */
+export function deletePrepProblem(slug: string, options: ApiRequestOptions = {}): Promise<void> {
+  return apiSend("DELETE", `/api/prep/problems/${problemSlug(slug)}`, null, options);
 }

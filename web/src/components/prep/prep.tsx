@@ -54,6 +54,12 @@ function PrepBody({ overview }: { overview: PrepOverview }) {
             <li key={line}>{line}</li>
           ))}
         </ol>
+        <div className="prep-actions prep-checklist-link">
+          <Link className="prep-start" to="/prep/problems">
+            Blind 75 checklist
+          </Link>
+          <span className="prep-best">Track status, notes and your solution per problem.</span>
+        </div>
         <details className="prep-fold">
           <summary className="prep-subhead">Patterns to know ({coding.topics.length})</summary>
           <ul className="prep-topics">

@@ -44,6 +44,8 @@ import type {
   PostingLookup,
   PrepAttempt,
   PrepOverview,
+  PrepProblem,
+  PrepProblems,
   Profile,
   SubmitResult,
 } from "../api/schemas";
@@ -63,23 +65,41 @@ export const prepOverview: PrepOverview = {
     plan: ["Take the demo test."],
     topics: [{ name: "Hash maps", priority: "high", note: "Counting." }],
     resources: [
-      { title: "NeetCode", url: "https://neetcode.io/practice", kind: "Practice list", why: "Patterns." },
+      {
+        title: "NeetCode",
+        url: "https://neetcode.io/practice",
+        kind: "Practice list",
+        why: "Patterns.",
+      },
     ],
   },
   sections: [
     { kind: "work_simulation", title: "Work Simulation", summary: "A simulated workday." },
     { kind: "work_style", title: "Work Style Surveys", summary: "Two questionnaires." },
-    { kind: "repo_task", title: "AI-assisted repository task", summary: "Fix a repo with an assistant." },
+    {
+      kind: "repo_task",
+      title: "AI-assisted repository task",
+      summary: "Fix a repo with an assistant.",
+    },
   ],
   attempts: [],
   repo_task: {
     scenarios: [
-      { slug: "fx-calc", title: "Calculator service", summary: "A small calculator.", difficulty: "easy" },
+      {
+        slug: "fx-calc",
+        title: "Calculator service",
+        summary: "A small calculator.",
+        difficulty: "easy",
+      },
       { slug: "fx-queue", title: "Job queue", summary: "A small queue.", difficulty: "hard" },
     ],
     assistant_modes: [
       { id: "read_only", label: "Chat only", summary: "Sees the open file; you make every edit." },
-      { id: "edit", label: "Can edit files", summary: "Sees the repository and can rewrite files." },
+      {
+        id: "edit",
+        label: "Can edit files",
+        summary: "Sees the repository and can rewrite files.",
+      },
     ],
     assistant_model: "anthropic/claude-haiku-5.5",
     review_model: "anthropic/claude-sonnet-5.5",
@@ -100,6 +120,79 @@ export const emptyRepoTaskFields = {
 };
 
 /** An in-progress repository task with a two-file repo and the chat-only assistant. */
+function blind75Problem(
+  slug: string,
+  title: string,
+  category: string,
+  difficulty: string,
+): PrepProblem {
+  return {
+    slug,
+    source: "blind75",
+    title,
+    category,
+    difficulty,
+    leetcode_url: `https://leetcode.com/problems/${slug}/`,
+    neetcode_url: `https://neetcode.io/problems/${slug}`,
+    url: "",
+    status: "not_started",
+    notes: "",
+    solution: "",
+    updated_at: null,
+  };
+}
+
+/** A trimmed checklist: two categories of the Blind 75 plus one problem of the owner's own. */
+export const prepProblems: PrepProblems = {
+  categories: [
+    {
+      name: "Arrays & Hashing",
+      problems: [
+        blind75Problem("contains-duplicate", "Contains Duplicate", "Arrays & Hashing", "easy"),
+        {
+          ...blind75Problem("two-sum", "Two Sum", "Arrays & Hashing", "easy"),
+          status: "solved",
+          notes: "Use a dict of value to index.",
+          solution: "def two_sum(nums, target):\n    pass\n",
+          updated_at: "2026-12-12T10:00:00Z",
+        },
+      ],
+    },
+    {
+      name: "Sliding Window",
+      problems: [
+        blind75Problem(
+          "best-time-to-buy-and-sell-stock",
+          "Best Time to Buy and Sell Stock",
+          "Sliding Window",
+          "easy",
+        ),
+      ],
+    },
+  ],
+  custom: [
+    {
+      slug: "koko-eating-bananas",
+      source: "custom",
+      title: "Koko Eating Bananas",
+      category: "Binary Search",
+      difficulty: "medium",
+      leetcode_url: "",
+      neetcode_url: "",
+      url: "https://leetcode.com/problems/koko-eating-bananas/",
+      status: "attempted",
+      notes: "",
+      solution: "",
+      updated_at: "2026-12-12T11:00:00Z",
+    },
+  ],
+  summary: {
+    total: 77,
+    by_status: { not_started: 74, attempted: 1, solved: 1, review: 0 },
+    blind75: { total: 75, by_status: { not_started: 74, attempted: 0, solved: 1, review: 0 } },
+  },
+};
+
 export const prepRepoTaskAttempt: PrepAttempt = {
   id: 9,
   kind: "repo_task",
@@ -491,6 +584,38 @@ export function apiHandlers(): HttpHandler[] {
     http.post("/api/prep/attempts", () =>
       HttpResponse.json({ attempt: prepSimulationAttempt }, { status: 201 }),
     ),
+    // Collection routes before `/api/prep/attempts/:id`-style member routes, as everywhere here.
+    http.get("/api/prep/problems", () => HttpResponse.json(prepProblems)),
+    http.get("/api/prep/problems/report", () =>
+      HttpResponse.json({ report: "# Coding practice notes\n" }),
+    ),
+    http.post("/api/prep/problems", async ({ request }) => {
+      const body = (await request.json()) as { problem: Partial<PrepProblem> & { title: string } };
+      return HttpResponse.json(
+        {
+          problem: {
+            ...prepProblems.custom[0],
+            ...body.problem,
+            slug: "new-problem",
+            updated_at: "2026-12-13T09:00:00Z",
+          },
+        },
+        { status: 201 },
+      );
+    }),
+    http.patch("/api/prep/problems/:slug", async ({ params, request }) => {
+      const body = (await request.json()) as { problem: Partial<PrepProblem> };
+      const all = [...prepProblems.categories.flatMap((c) => c.problems), ...prepProblems.custom];
+      const problem = all.find((p) => p.slug === params.slug);
+      if (problem === undefined) {
+        return HttpResponse.json(
+          { error: { code: "not_found", message: "Problem not found" } },
+          { status: 404 },
+        );
+      }
+      return HttpResponse.json({ problem: { ...problem, ...body.problem } });
+    }),
+    http.delete("/api/prep/problems/:slug", () => new HttpResponse(null, { status: 204 })),
     http.get("/api/prep/attempts/:id", () => HttpResponse.json({ attempt: prepSimulationAttempt })),
     http.patch("/api/prep/attempts/:id", () =>
       HttpResponse.json({ attempt: { ...prepSimulationAttempt, items: undefined } }),

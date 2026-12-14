@@ -38,6 +38,10 @@ Rails.application.routes.draw do
     end
     # Owner-only assessment prep (work simulation + work-style survey practice).
     get "prep", to: "prep#show"
+    # Coding-practice checklist (Blind 75 + owner-added problems).
+    get "prep/problems/report", to: "prep_problems#report"
+    resources :prep_problems, path: "prep/problems", param: :slug, only: %i[index create update destroy],
+                              constraints: { slug: /[a-z0-9]+(?:-[a-z0-9]+)*/ }, format: false
     resources :prep_attempts, path: "prep/attempts", only: %i[create show update] do
       post :submit, on: :member
       post :grade, on: :member

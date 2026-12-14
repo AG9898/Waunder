@@ -377,6 +377,12 @@ describe("endpoint functions", () => {
       "startRepoTask",
       "askRepoTaskAssistant",
       "gradeRepoTask",
+      // The coding-practice checklist; `problems.test.tsx` covers these.
+      "fetchPrepProblems",
+      "fetchPrepProblemsReport",
+      "createPrepProblem",
+      "updatePrepProblem",
+      "deletePrepProblem",
     ];
 
     const exported = Object.entries(endpoints)

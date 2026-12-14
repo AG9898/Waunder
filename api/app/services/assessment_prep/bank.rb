@@ -23,6 +23,19 @@ module AssessmentPrep
       @coding ||= load("coding").freeze
     end
 
+    # The Blind 75 checklist (config/assessment_prep/blind75.yml): categories in
+    # NeetCode's order, each with its problems. No hints or solutions, by design.
+    def blind75
+      @blind75 ||= load("blind75").freeze
+    end
+
+    # slug => problem, with its category name folded in.
+    def blind75_problems
+      @blind75_problems ||= blind75.fetch("categories").each_with_object({}) do |category, by_slug|
+        category.fetch("problems").each { |problem| by_slug[problem.fetch("slug")] = problem.merge("category" => category.fetch("name")).freeze }
+      end.freeze
+    end
+
     def simulation
       @simulation ||= load("work_simulation").freeze
     end
@@ -89,6 +102,7 @@ module AssessmentPrep
 
     def reset!
       @principles = @coding = @simulation = @style = @simulation_items = @style_items = @repo_tasks = nil
+      @blind75 = @blind75_problems = nil
     end
 
     def load(name)

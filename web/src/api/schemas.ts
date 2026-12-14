@@ -724,7 +724,12 @@ export const PrepItemSchema = z.object({
 });
 export type PrepItem = z.infer<typeof PrepItemSchema>;
 
-const PrepScoreRowSchema = z.object({ key: goString, name: goString, items: goInt, score: goNumber() });
+const PrepScoreRowSchema = z.object({
+  key: goString,
+  name: goString,
+  items: goInt,
+  score: goNumber(),
+});
 
 export const PrepReviewOptionSchema = z.object({
   id: goString,
@@ -789,7 +794,11 @@ const fileMap = z
   .nullish()
   .transform((value) => value ?? {});
 
-export const RepoTaskTestRowSchema = z.object({ name: goString, outcome: goString, message: goString });
+export const RepoTaskTestRowSchema = z.object({
+  name: goString,
+  outcome: goString,
+  message: goString,
+});
 export const RepoTaskChangeSchema = z.object({
   path: goString,
   status: goString,
@@ -906,7 +915,10 @@ function moveRepoResult(raw: unknown): unknown {
   const envelope = raw as { attempt?: unknown };
   const attempt = envelope.attempt as Record<string, unknown> | null | undefined;
   if (attempt === null || typeof attempt !== "object" || attempt.kind !== "repo_task") return raw;
-  return { ...envelope, attempt: { ...attempt, result: null, repo_result: attempt.result ?? null } };
+  return {
+    ...envelope,
+    attempt: { ...attempt, result: null, repo_result: attempt.result ?? null },
+  };
 }
 export const PrepAttemptEnvelopeSchema = z.preprocess(
   moveRepoResult,
@@ -916,6 +928,56 @@ export const PrepAttemptSummaryEnvelopeSchema = z.object({
   attempt: goStruct(PrepAttemptSummarySchema),
 });
 export const PrepReportEnvelopeSchema = z.object({ report: goString });
+
+/**
+ * The coding-practice checklist (`GET /api/prep/problems`): the Blind 75 from Rails' config
+ * merged with the owner's saved rows, plus problems the owner added (`source: "custom"`).
+ * `updated_at` is `null` until a problem is first saved; a Blind 75 problem has LeetCode and
+ * NeetCode links, a custom one only its own optional `url`.
+ */
+export const PrepProblemSchema = z.object({
+  slug: goString,
+  source: goString,
+  title: goString,
+  category: goString,
+  difficulty: goString,
+  leetcode_url: goString,
+  neetcode_url: goString,
+  url: goString,
+  status: goString,
+  notes: goString,
+  solution: goString,
+  updated_at: nullableString,
+});
+export type PrepProblem = z.infer<typeof PrepProblemSchema>;
+
+const PrepProblemCountsSchema = z.object({
+  total: goInt,
+  by_status: z
+    .record(z.string(), z.number().int())
+    .nullish()
+    .transform((value) => value ?? {}),
+});
+export type PrepProblemCounts = z.infer<typeof PrepProblemCountsSchema>;
+
+export const PrepProblemsSchema = z.object({
+  categories: goArray(z.object({ name: goString, problems: goArray(PrepProblemSchema) })),
+  custom: goArray(PrepProblemSchema),
+  summary: goStruct(PrepProblemCountsSchema.extend({ blind75: goStruct(PrepProblemCountsSchema) })),
+});
+export type PrepProblems = z.infer<typeof PrepProblemsSchema>;
+export const PrepProblemEnvelopeSchema = z.object({ problem: goStruct(PrepProblemSchema) });
+
+/** What the client may send for a problem; custom-only fields are ignored for a Blind 75 one. */
+export interface PrepProblemEdit {
+  status?: string;
+  notes?: string;
+  solution?: string;
+  title?: string;
+  url?: string;
+  difficulty?: string;
+  category?: string;
+}
 
 /** A JSON number (Rails decimals serialize as numbers here): missing or null decodes to `0`. */
 function goNumber() {

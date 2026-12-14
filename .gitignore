@@ -12,3 +12,6 @@
 # Local apply sessions: personal answers, CV/cover letters, screenshots, browser snapshots
 /.apply-session/
 /.playwright-mcp/
+
+# Personal Blind 75 study notes staged for import into the prep checklist
+/.prep-notes/

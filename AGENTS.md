@@ -1754,3 +1754,12 @@ and they are named `test_bN_*` / `test_regression_*` because the scorer groups b
 Two gotchas: `sys.dont_write_bytecode` must stay on, or rewritten files can run stale `.pyc`;
 and React's development double-mount disposes the runner mid-load, so a disposed run raises
 `RunnerStoppedError`, which the grader treats as "retry" rather than a failing grade.
+
+### 2026-12-13 — Subprocess bin specs need a non-transactional group; NeetCode slugs live in its bundle
+A spec that runs a `bin/*` executable which writes rows (`spec/bin/prep_problems_spec.rb`) cannot
+clean up with `after { Model.delete_all }`: that delete runs inside the example's transaction and
+is rolled back, while the subprocess's rows (written over its own connection) persist and break
+the next run. Set `self.use_transactional_tests = false` and delete in an `around` hook. Separately,
+neetcode.io is a client-rendered SPA (every `/problems/<slug>` answers 200 with the same shell), so
+a NeetCode slug cannot be verified by fetching its page; the authoritative mapping is the `ncLink`
+field next to each problem in the site's `main.*.js` bundle (`blind75:!0` marks the list).

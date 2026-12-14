@@ -1,0 +1,32 @@
+#!/usr/bin/env ruby
+# Upsert coding-practice notes from a JSON file. Idempotent: a second run reports
+# every row as unchanged. All or nothing: one bad item rolls the whole file back.
+#
+#   bin/prep-problems-import PATH.json
+#
+# File shape:
+#   {"version": 1, "problems": [
+#     {"slug": "two-sum", "status": "solved", "notes": "...", "solution": "..."},
+#     {"source": "custom", "title": "Koko Eating Bananas", "url": "https://...",
+#      "difficulty": "medium", "category": "Binary Search", "status": "attempted"}
+#   ]}
+# Blind 75 items are matched by slug; custom items by slug if given, else by title.
+# Prints only counts, never the imported content.
+
+# Rails first, then json: a Gemfile-pinned default gem must not load before Bundler.
+require_relative "../config/environment"
+require "json"
+
+path = ARGV.first
+abort "Usage: bin/prep-problems-import PATH.json" if path.nil? || ARGV.size != 1
+abort "No such file: #{path}" unless File.file?(path)
+
+begin
+  counts = AssessmentPrep::Problems.import!(JSON.parse(File.read(path)))
+rescue JSON::ParserError => e
+  abort "Invalid JSON: #{e.message.lines.first}"
+rescue AssessmentPrep::Problems::ImportError => e
+  abort "Import failed, nothing saved: #{e.message}"
+end
+
+puts JSON.generate(counts.merge("total" => counts.values.sum))

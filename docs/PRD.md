@@ -104,6 +104,13 @@ Phase 1 delivers the full plan scenario: forward a job-alert email → Resend in
   repository task: six Python repositories with reported issues, a 60-minute timer, the owner's
   choice of a chat-only or file-editing assistant, tests run in the browser, hidden-test grading,
   and a written review of the fix and of how the assistant was used.
+- **Coding-practice checklist** (`/prep/problems`, linked from step 1): the Blind 75 in NeetCode's
+  category order (a config list, no hints or solutions) plus problems the owner adds by hand
+  ("My other problems"). Each problem has a status (not started / attempted / solved / review
+  again), Markdown notes and a Python solution in the in-browser editor, autosaved. Progress
+  shows as "N/75 solved" plus per-status counts. The touched problems export as Markdown for an
+  agent or tutor to review (`GET /api/prep/problems/report`, `bin/prep-problems`), and notes kept
+  elsewhere can be loaded with an idempotent JSON import (`bin/prep-problems-import`).
 
 ### Phase 2 — Later
 

@@ -4050,3 +4050,85 @@ html { scroll-padding-bottom: var(--screen-bottom); }
   .repo-facts { grid-template-columns: 1fr; }
   .repo-msg--user { margin-left: var(--space-3); }
 }
+
+/* --------------------------------------------------------------------------
+   Coding-practice checklist (/prep/problems, /prep/problems/:slug,
+   /prep/problems/new): Blind 75 + the owner's own problems, each with a
+   status, Markdown notes and a CodeMirror solution. Scoped to .prep-problem*.
+   -------------------------------------------------------------------------- */
+a.prep-start { display: inline-flex; align-items: center; text-decoration: none; }
+.prep-checklist-link { margin-top: var(--space-4); }
+.prep-progress {
+  margin: 0 0 var(--space-4); padding: var(--space-4);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-panel);
+}
+.prep-progress-headline { margin: 0 0 var(--space-2); }
+.prep-progress-headline strong { font-size: var(--text-md); }
+.prep-progress-bar { height: 8px; border-radius: var(--radius-pill); background: var(--color-surface-sunken); overflow: hidden; }
+.prep-progress-bar > span { display: block; height: 100%; background: var(--color-success); }
+.prep-progress-counts { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.prep-status-count {
+  padding: 2px 10px; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 600;
+  background: var(--color-surface-sunken); color: var(--color-ink-soft);
+}
+.prep-status-count--solved { background: var(--color-success-soft); color: var(--color-success-ink); }
+.prep-status-count--attempted { background: var(--color-warning-soft); color: var(--color-warning-ink); }
+.prep-status-count--review { background: var(--color-danger-soft); color: var(--color-danger-ink); }
+.prep-progress-note { margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--color-ink-faint); }
+.prep-problem-group {
+  margin-top: var(--space-3); padding: var(--space-2) var(--space-4);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-panel);
+}
+.prep-problem-group > summary.prep-subhead { margin: var(--space-2) 0; display: flex; align-items: center; gap: var(--space-2); }
+.prep-problem-group-count { margin-left: auto; font-weight: 600; letter-spacing: 0; color: var(--color-ink-soft); }
+.prep-problem-list { list-style: none; margin: 0; padding: 0; }
+.prep-problem {
+  display: grid; gap: var(--space-2); padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-grid-line);
+}
+.prep-problem-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.prep-problem-title { font-weight: 600; color: var(--color-ink); }
+.prep-problem--solved .prep-problem-title { color: var(--color-success-ink); }
+.prep-problem-has-notes { font-size: var(--text-xs); color: var(--color-ink-faint); }
+.prep-problem-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.prep-problem-links { display: inline-flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-sm); }
+.prep-problem-links a { color: var(--color-accent-strong); }
+.prep-problem-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.prep-problem-status select, .prep-problem-field select, .prep-problem-field input {
+  min-height: var(--control-h-touch); padding: 0 var(--space-2);
+  border: 1px solid var(--color-border); border-radius: var(--radius-control);
+  background: var(--color-surface); color: var(--color-ink); font: inherit;
+}
+.prep-problem-status-error { font-size: var(--text-xs); color: var(--color-danger); font-weight: 700; }
+.prep-problem-empty { margin: var(--space-2) 0; color: var(--color-ink-soft); font-size: var(--text-sm); }
+.prep-problem-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-4); }
+.prep-problem-category { font-size: var(--text-sm); color: var(--color-ink-soft); }
+.prep-problem-save, .prep-problem-delete button, .prep-problem-notes-head button {
+  min-height: 36px; padding: 0 var(--space-3);
+  border: 1px solid var(--color-border); border-radius: var(--radius-control);
+  background: var(--color-surface); color: var(--color-ink); font: inherit; cursor: pointer;
+}
+.prep-problem-delete { margin-top: var(--space-5); }
+.prep-problem-delete .prep-problem-delete-confirm { background: var(--color-danger); border-color: var(--color-danger); color: #fff; }
+.prep-problem-fields { margin: 0 0 var(--space-3); padding: 0; border: 0; display: grid; gap: var(--space-3); }
+.prep-problem-field { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.prep-problem-field > span { font-weight: 600; color: var(--color-ink-soft); }
+.prep-problem-field--inline { display: inline-flex; align-items: center; gap: var(--space-2); }
+.prep-problem-notes-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.prep-problem-notes textarea {
+  width: 100%; min-height: 10rem; padding: var(--space-3); box-sizing: border-box;
+  border: 1px solid var(--color-border); border-radius: var(--radius-control);
+  background: var(--color-surface); color: var(--color-ink);
+  font: 0.9rem/1.5 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  overflow-wrap: break-word; resize: vertical;
+}
+.prep-problem-code .repo-editor {
+  height: 50vh; min-height: 280px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-control); overflow: hidden;
+}
+.prep-problem-form .prep-actions { margin-top: var(--space-4); }
+@container (min-width: 800px) {
+  .prep-problem { grid-template-columns: 1fr auto; align-items: center; }
+  .prep-problem-fields { grid-template-columns: 1fr 1fr; }
+  .prep-problem-code .repo-editor { height: 60vh; }
+}

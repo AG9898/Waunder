@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+# Print the coding-practice checklist notes for review (by the owner or a coding agent):
+# every touched Blind 75 / custom problem with its status, notes and solution.
+#
+#   bin/prep-problems           Markdown (the same text as GET /api/prep/problems/report)
+#   bin/prep-problems --json    the full GET /api/prep/problems payload
+#
+# In production, run it through
+#   railway ssh --service api 'bin/prep-problems'
+
+require_relative "../config/environment"
+require "json"
+require "optparse"
+
+json = false
+OptionParser.new do |parser|
+  parser.banner = "Usage: bin/prep-problems [--json]"
+  parser.on("--json", "Print the checklist payload as JSON") { json = true }
+end.parse!
+
+puts json ? JSON.pretty_generate(AssessmentPrep::Problems.payload) : AssessmentPrep::Problems.to_markdown

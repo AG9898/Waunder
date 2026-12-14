@@ -20,6 +20,36 @@ RSpec.describe AssessmentPrep::Bank do
     expect(coding["resources"].map { |r| r["url"] }).to all(start_with("https://"))
   end
 
+  describe "Blind 75 checklist" do
+    let(:categories) { described_class.blind75.fetch("categories") }
+    let(:problems) { categories.flat_map { |category| category["problems"] } }
+
+    it "lists the 75 problems once each, in NeetCode's category order" do
+      expect(categories.map { |c| c["name"] }).to eq(
+        [ "Arrays & Hashing", "Two Pointers", "Sliding Window", "Stack", "Binary Search", "Linked List",
+          "Trees", "Tries", "Heap / Priority Queue", "Backtracking", "Graphs", "Advanced Graphs",
+          "1-D DP", "2-D DP", "Greedy", "Intervals", "Math & Geometry", "Bit Manipulation" ]
+      )
+      expect(problems.size).to eq(75)
+      expect(problems.map { |p| p["slug"] }.uniq.size).to eq(75)
+      expect(described_class.blind75_problems.keys).to include(
+        "best-time-to-buy-and-sell-stock", "two-sum", "valid-anagram", "contains-duplicate", "group-anagrams"
+      )
+    end
+
+    it "gives every problem the required keys, a known difficulty and well-formed links" do
+      problems.each do |problem|
+        expect(problem.values_at("slug", "title", "difficulty", "leetcode_url")).to all(be_a(String).and(be_present)), problem["slug"]
+        expect(problem["slug"]).to match(/\A[a-z0-9]+(-[a-z0-9]+)*\z/)
+        expect(%w[easy medium hard]).to include(problem["difficulty"])
+        expect(problem["leetcode_url"]).to eq("https://leetcode.com/problems/#{problem['slug']}/")
+        expect(problem["neetcode_url"]).to match(%r{\Ahttps://neetcode\.io/problems/[a-z0-9-]+\z}) if problem.key?("neetcode_url")
+        expect(problem.keys - %w[slug title difficulty leetcode_url neetcode_url]).to be_empty, "#{problem['slug']} carries no hints or solutions"
+      end
+      expect(described_class.blind75_problems.values.map { |p| p["category"] }.uniq).to eq(categories.map { |c| c["name"] })
+    end
+  end
+
   describe "repository tasks" do
     let(:tasks) { described_class.repo_tasks }
 

@@ -1,0 +1,419 @@
+# The Blind 75, in NeetCode's category order (neetcode.io/practice, Blind 75 tab).
+# Config, not data: the owner's progress lives in prep_problem_notes, keyed by `slug`
+# (the LeetCode slug). Titles, categories and difficulty come from NeetCode's own
+# problem list; `neetcode_url` uses the slug NeetCode's site maps each problem to.
+# No hints or solutions here, on purpose: the owner practises blind.
+version: 1
+title: Blind 75 checklist
+categories:
+  - name: "Arrays & Hashing"
+    problems:
+      - slug: contains-duplicate
+        title: "Contains Duplicate"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/contains-duplicate/
+        neetcode_url: https://neetcode.io/problems/duplicate-integer
+      - slug: valid-anagram
+        title: "Valid Anagram"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/valid-anagram/
+        neetcode_url: https://neetcode.io/problems/is-anagram
+      - slug: two-sum
+        title: "Two Sum"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/two-sum/
+        neetcode_url: https://neetcode.io/problems/two-integer-sum
+      - slug: group-anagrams
+        title: "Group Anagrams"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/group-anagrams/
+        neetcode_url: https://neetcode.io/problems/anagram-groups
+      - slug: top-k-frequent-elements
+        title: "Top K Frequent Elements"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/top-k-frequent-elements/
+        neetcode_url: https://neetcode.io/problems/top-k-elements-in-list
+      - slug: product-of-array-except-self
+        title: "Product of Array Except Self"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/product-of-array-except-self/
+        neetcode_url: https://neetcode.io/problems/products-of-array-discluding-self
+      - slug: encode-and-decode-strings
+        title: "Encode and Decode Strings"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/encode-and-decode-strings/
+        neetcode_url: https://neetcode.io/problems/string-encode-and-decode
+      - slug: longest-consecutive-sequence
+        title: "Longest Consecutive Sequence"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/longest-consecutive-sequence/
+        neetcode_url: https://neetcode.io/problems/longest-consecutive-sequence
+  - name: "Two Pointers"
+    problems:
+      - slug: valid-palindrome
+        title: "Valid Palindrome"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/valid-palindrome/
+        neetcode_url: https://neetcode.io/problems/is-palindrome
+      - slug: 3sum
+        title: "3Sum"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/3sum/
+        neetcode_url: https://neetcode.io/problems/three-integer-sum
+      - slug: container-with-most-water
+        title: "Container With Most Water"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/container-with-most-water/
+        neetcode_url: https://neetcode.io/problems/max-water-container
+  - name: "Sliding Window"
+    problems:
+      - slug: best-time-to-buy-and-sell-stock
+        title: "Best Time to Buy and Sell Stock"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/best-time-to-buy-and-sell-stock/
+        neetcode_url: https://neetcode.io/problems/buy-and-sell-crypto
+      - slug: longest-substring-without-repeating-characters
+        title: "Longest Substring Without Repeating Characters"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/longest-substring-without-repeating-characters/
+        neetcode_url: https://neetcode.io/problems/longest-substring-without-duplicates
+      - slug: longest-repeating-character-replacement
+        title: "Longest Repeating Character Replacement"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/longest-repeating-character-replacement/
+        neetcode_url: https://neetcode.io/problems/longest-repeating-substring-with-replacement
+      - slug: minimum-window-substring
+        title: "Minimum Window Substring"
+        difficulty: hard
+        leetcode_url: https://leetcode.com/problems/minimum-window-substring/
+        neetcode_url: https://neetcode.io/problems/minimum-window-with-characters
+  - name: "Stack"
+    problems:
+      - slug: valid-parentheses
+        title: "Valid Parentheses"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/valid-parentheses/
+        neetcode_url: https://neetcode.io/problems/validate-parentheses
+  - name: "Binary Search"
+    problems:
+      - slug: find-minimum-in-rotated-sorted-array
+        title: "Find Minimum in Rotated Sorted Array"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/
+        neetcode_url: https://neetcode.io/problems/find-minimum-in-rotated-sorted-array
+      - slug: search-in-rotated-sorted-array
+        title: "Search in Rotated Sorted Array"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/search-in-rotated-sorted-array/
+        neetcode_url: https://neetcode.io/problems/find-target-in-rotated-sorted-array
+  - name: "Linked List"
+    problems:
+      - slug: reverse-linked-list
+        title: "Reverse Linked List"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/reverse-linked-list/
+        neetcode_url: https://neetcode.io/problems/reverse-a-linked-list
+      - slug: merge-two-sorted-lists
+        title: "Merge Two Sorted Lists"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/merge-two-sorted-lists/
+        neetcode_url: https://neetcode.io/problems/merge-two-sorted-linked-lists
+      - slug: reorder-list
+        title: "Reorder List"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/reorder-list/
+        neetcode_url: https://neetcode.io/problems/reorder-linked-list
+      - slug: remove-nth-node-from-end-of-list
+        title: "Remove Nth Node From End of List"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/remove-nth-node-from-end-of-list/
+        neetcode_url: https://neetcode.io/problems/remove-node-from-end-of-linked-list
+      - slug: linked-list-cycle
+        title: "Linked List Cycle"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/linked-list-cycle/
+        neetcode_url: https://neetcode.io/problems/linked-list-cycle-detection
+      - slug: merge-k-sorted-lists
+        title: "Merge k Sorted Lists"
+        difficulty: hard
+        leetcode_url: https://leetcode.com/problems/merge-k-sorted-lists/
+        neetcode_url: https://neetcode.io/problems/merge-k-sorted-linked-lists
+  - name: "Trees"
+    problems:
+      - slug: invert-binary-tree
+        title: "Invert Binary Tree"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/invert-binary-tree/
+        neetcode_url: https://neetcode.io/problems/invert-a-binary-tree
+      - slug: maximum-depth-of-binary-tree
+        title: "Maximum Depth of Binary Tree"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/maximum-depth-of-binary-tree/
+        neetcode_url: https://neetcode.io/problems/depth-of-binary-tree
+      - slug: same-tree
+        title: "Same Tree"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/same-tree/
+        neetcode_url: https://neetcode.io/problems/same-binary-tree
+      - slug: subtree-of-another-tree
+        title: "Subtree of Another Tree"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/subtree-of-another-tree/
+        neetcode_url: https://neetcode.io/problems/subtree-of-a-binary-tree
+      - slug: lowest-common-ancestor-of-a-binary-search-tree
+        title: "Lowest Common Ancestor of a Binary Search Tree"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/
+        neetcode_url: https://neetcode.io/problems/lowest-common-ancestor-in-binary-search-tree
+      - slug: binary-tree-level-order-traversal
+        title: "Binary Tree Level Order Traversal"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/binary-tree-level-order-traversal/
+        neetcode_url: https://neetcode.io/problems/level-order-traversal-of-binary-tree
+      - slug: validate-binary-search-tree
+        title: "Validate Binary Search Tree"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/validate-binary-search-tree/
+        neetcode_url: https://neetcode.io/problems/valid-binary-search-tree
+      - slug: kth-smallest-element-in-a-bst
+        title: "Kth Smallest Element in a BST"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/kth-smallest-element-in-a-bst/
+        neetcode_url: https://neetcode.io/problems/kth-smallest-integer-in-bst
+      - slug: construct-binary-tree-from-preorder-and-inorder-traversal
+        title: "Construct Binary Tree from Preorder and Inorder Traversal"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/
+        neetcode_url: https://neetcode.io/problems/binary-tree-from-preorder-and-inorder-traversal
+      - slug: binary-tree-maximum-path-sum
+        title: "Binary Tree Maximum Path Sum"
+        difficulty: hard
+        leetcode_url: https://leetcode.com/problems/binary-tree-maximum-path-sum/
+        neetcode_url: https://neetcode.io/problems/binary-tree-maximum-path-sum
+      - slug: serialize-and-deserialize-binary-tree
+        title: "Serialize and Deserialize Binary Tree"
+        difficulty: hard
+        leetcode_url: https://leetcode.com/problems/serialize-and-deserialize-binary-tree/
+        neetcode_url: https://neetcode.io/problems/serialize-and-deserialize-binary-tree
+  - name: "Tries"
+    problems:
+      - slug: implement-trie-prefix-tree
+        title: "Implement Trie (Prefix Tree)"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/implement-trie-prefix-tree/
+        neetcode_url: https://neetcode.io/problems/implement-prefix-tree
+      - slug: design-add-and-search-words-data-structure
+        title: "Design Add and Search Words Data Structure"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/design-add-and-search-words-data-structure/
+        neetcode_url: https://neetcode.io/problems/design-word-search-data-structure
+      - slug: word-search-ii
+        title: "Word Search II"
+        difficulty: hard
+        leetcode_url: https://leetcode.com/problems/word-search-ii/
+        neetcode_url: https://neetcode.io/problems/search-for-word-ii
+  - name: "Heap / Priority Queue"
+    problems:
+      - slug: find-median-from-data-stream
+        title: "Find Median from Data Stream"
+        difficulty: hard
+        leetcode_url: https://leetcode.com/problems/find-median-from-data-stream/
+        neetcode_url: https://neetcode.io/problems/find-median-in-a-data-stream
+  - name: "Backtracking"
+    problems:
+      - slug: combination-sum
+        title: "Combination Sum"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/combination-sum/
+        neetcode_url: https://neetcode.io/problems/combination-target-sum
+      - slug: word-search
+        title: "Word Search"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/word-search/
+        neetcode_url: https://neetcode.io/problems/search-for-word
+  - name: "Graphs"
+    problems:
+      - slug: number-of-islands
+        title: "Number of Islands"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/number-of-islands/
+        neetcode_url: https://neetcode.io/problems/count-number-of-islands
+      - slug: clone-graph
+        title: "Clone Graph"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/clone-graph/
+        neetcode_url: https://neetcode.io/problems/clone-graph
+      - slug: pacific-atlantic-water-flow
+        title: "Pacific Atlantic Water Flow"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/pacific-atlantic-water-flow/
+        neetcode_url: https://neetcode.io/problems/pacific-atlantic-water-flow
+      - slug: course-schedule
+        title: "Course Schedule"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/course-schedule/
+        neetcode_url: https://neetcode.io/problems/course-schedule
+      - slug: number-of-connected-components-in-an-undirected-graph
+        title: "Number of Connected Components in an Undirected Graph"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/
+        neetcode_url: https://neetcode.io/problems/count-connected-components
+      - slug: graph-valid-tree
+        title: "Graph Valid Tree"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/graph-valid-tree/
+        neetcode_url: https://neetcode.io/problems/valid-tree
+  - name: "Advanced Graphs"
+    problems:
+      - slug: alien-dictionary
+        title: "Alien Dictionary"
+        difficulty: hard
+        leetcode_url: https://leetcode.com/problems/alien-dictionary/
+        neetcode_url: https://neetcode.io/problems/foreign-dictionary
+  - name: "1-D DP"
+    problems:
+      - slug: climbing-stairs
+        title: "Climbing Stairs"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/climbing-stairs/
+        neetcode_url: https://neetcode.io/problems/climbing-stairs
+      - slug: house-robber
+        title: "House Robber"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/house-robber/
+        neetcode_url: https://neetcode.io/problems/house-robber
+      - slug: house-robber-ii
+        title: "House Robber II"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/house-robber-ii/
+        neetcode_url: https://neetcode.io/problems/house-robber-ii
+      - slug: longest-palindromic-substring
+        title: "Longest Palindromic Substring"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/longest-palindromic-substring/
+        neetcode_url: https://neetcode.io/problems/longest-palindromic-substring
+      - slug: palindromic-substrings
+        title: "Palindromic Substrings"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/palindromic-substrings/
+        neetcode_url: https://neetcode.io/problems/palindromic-substrings
+      - slug: decode-ways
+        title: "Decode Ways"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/decode-ways/
+        neetcode_url: https://neetcode.io/problems/decode-ways
+      - slug: coin-change
+        title: "Coin Change"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/coin-change/
+        neetcode_url: https://neetcode.io/problems/coin-change
+      - slug: maximum-product-subarray
+        title: "Maximum Product Subarray"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/maximum-product-subarray/
+        neetcode_url: https://neetcode.io/problems/maximum-product-subarray
+      - slug: word-break
+        title: "Word Break"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/word-break/
+        neetcode_url: https://neetcode.io/problems/word-break
+      - slug: longest-increasing-subsequence
+        title: "Longest Increasing Subsequence"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/longest-increasing-subsequence/
+        neetcode_url: https://neetcode.io/problems/longest-increasing-subsequence
+  - name: "2-D DP"
+    problems:
+      - slug: unique-paths
+        title: "Unique Paths"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/unique-paths/
+        neetcode_url: https://neetcode.io/problems/count-paths
+      - slug: longest-common-subsequence
+        title: "Longest Common Subsequence"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/longest-common-subsequence/
+        neetcode_url: https://neetcode.io/problems/longest-common-subsequence
+  - name: "Greedy"
+    problems:
+      - slug: maximum-subarray
+        title: "Maximum Subarray"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/maximum-subarray/
+        neetcode_url: https://neetcode.io/problems/maximum-subarray
+      - slug: jump-game
+        title: "Jump Game"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/jump-game/
+        neetcode_url: https://neetcode.io/problems/jump-game
+  - name: "Intervals"
+    problems:
+      - slug: insert-interval
+        title: "Insert Interval"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/insert-interval/
+        neetcode_url: https://neetcode.io/problems/insert-new-interval
+      - slug: merge-intervals
+        title: "Merge Intervals"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/merge-intervals/
+        neetcode_url: https://neetcode.io/problems/merge-intervals
+      - slug: non-overlapping-intervals
+        title: "Non-overlapping Intervals"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/non-overlapping-intervals/
+        neetcode_url: https://neetcode.io/problems/non-overlapping-intervals
+      - slug: meeting-rooms
+        title: "Meeting Rooms"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/meeting-rooms/
+        neetcode_url: https://neetcode.io/problems/meeting-schedule
+      - slug: meeting-rooms-ii
+        title: "Meeting Rooms II"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/meeting-rooms-ii/
+        neetcode_url: https://neetcode.io/problems/meeting-schedule-ii
+  - name: "Math & Geometry"
+    problems:
+      - slug: rotate-image
+        title: "Rotate Image"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/rotate-image/
+        neetcode_url: https://neetcode.io/problems/rotate-matrix
+      - slug: spiral-matrix
+        title: "Spiral Matrix"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/spiral-matrix/
+        neetcode_url: https://neetcode.io/problems/spiral-matrix
+      - slug: set-matrix-zeroes
+        title: "Set Matrix Zeroes"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/set-matrix-zeroes/
+        neetcode_url: https://neetcode.io/problems/set-zeroes-in-matrix
+  - name: "Bit Manipulation"
+    problems:
+      - slug: number-of-1-bits
+        title: "Number of 1 Bits"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/number-of-1-bits/
+        neetcode_url: https://neetcode.io/problems/number-of-one-bits
+      - slug: counting-bits
+        title: "Counting Bits"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/counting-bits/
+        neetcode_url: https://neetcode.io/problems/counting-bits
+      - slug: reverse-bits
+        title: "Reverse Bits"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/reverse-bits/
+        neetcode_url: https://neetcode.io/problems/reverse-bits
+      - slug: missing-number
+        title: "Missing Number"
+        difficulty: easy
+        leetcode_url: https://leetcode.com/problems/missing-number/
+        neetcode_url: https://neetcode.io/problems/missing-number
+      - slug: sum-of-two-integers
+        title: "Sum of Two Integers"
+        difficulty: medium
+        leetcode_url: https://leetcode.com/problems/sum-of-two-integers/
+        neetcode_url: https://neetcode.io/problems/sum-of-two-integers
