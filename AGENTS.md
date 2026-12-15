@@ -64,6 +64,7 @@ a fast check. Skip slow checks only when the task says so.
 | `cd web && npm run lint` | Frontend lint (`eslint .`) | fast |
 | `cd web && npm run build` | Frontend production build (`vite build`) | fast |
 | `cd api && bin/ci` | Full CI incl. brakeman + bundler-audit | slow |
+| `cd web && npm run check:problem-checks` | Blind 75 default checks compile as Python expressions | slow |
 | `bash web/scripts/container-smoke.sh` | Build + run the Caddy web image; proxy, SPA fallback, compression | slow |
 
 ---
@@ -1854,3 +1855,23 @@ tripwire in three places: `src/api/endpoints.test.ts` pins the exported endpoint
 `src/components/ui/ui.test.tsx` pins `package.json`'s runtime dependency list, and the prep
 request spec pins the serialized key set. Expect to touch all of them when adding an endpoint, a
 dependency or a response field.
+
+### 2026-12-15 — Default checks are config, validated against an answer key kept out of the repo
+Each Blind 75 problem in `api/config/assessment_prep/blind75.yml` now carries `checks`: the calls
+a judge would run, seeded into the Run panel so the owner never types test cases. They name
+NeetCode's method and `web/src/lib/prep-checks.ts` renames the call to whatever single public
+method the owner's own solution defines, so `containsDuplicate` and `hasDuplicate` both work.
+Every check must be a single Python *expression* — which is what rules out a solution in disguise,
+since no statement compiles in eval mode — so problems solved in place go through the preamble's
+`mutate(obj, call)` and linked lists, trees and graphs through `make_*`/`read_*`. Validate with
+`cd web && npm run check:problem-checks`; add `--references DIR` to run them against reference
+solutions, which is the only way to know an expected value is right and is why that directory
+lives outside this repository. Two traps this caught: `json.dumps(run_script(...))` double-encodes
+(run_script already returns JSON) so every field reads as `undefined` and every problem passes
+without running, and `sorted(map(sorted, ...))` on a list of coordinates sorts each pair, turning
+row 3 column 0 into `[0, 3]` — normalise with `map(list, ...)` and sort only the outer list.
+
+### 2026-12-15 — A nested docstring closes SCRATCH_PREAMBLE
+`harness.py` holds the judge preamble as one `"""..."""` string, so a `"""docstring"""` on a
+helper inside it ends the literal early and the whole module fails to import with "unterminated
+string literal" pointing at a line far below the real cause. Use `#` comments inside the preamble.

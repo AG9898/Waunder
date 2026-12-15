@@ -2,7 +2,13 @@
 # Config, not data: the owner's progress lives in prep_problem_notes, keyed by `slug`
 # (the LeetCode slug). Titles, categories and difficulty come from NeetCode's own
 # problem list; `neetcode_url` uses the slug NeetCode's site maps each problem to.
-# No hints or solutions here, on purpose: the owner practises blind.
+# No hints or solutions here, on purpose: the owner practises blind. `checks` is the one
+# concession, and it is the judge's half, not the answer's: the calls a judge would run,
+# seeded into the Run panel so a solution can be verified without typing test cases. Each
+# is a single Python expression naming NeetCode's method (the PWA renames it to whatever
+# the owner's own solution defines). Validate changes with `cd web && npm run
+# check:problem-checks`, which compiles every one in the same Pyodide the browser uses;
+# pass `--references DIR` to also run them against an answer key kept outside this repo.
 version: 1
 title: Blind 75 checklist
 categories:
@@ -13,41 +19,73 @@ categories:
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/contains-duplicate/
         neetcode_url: https://neetcode.io/problems/duplicate-integer
+        checks:
+          - "Solution().hasDuplicate([1, 2, 3, 1]) == True"
+          - "Solution().hasDuplicate([1, 2, 3, 4]) == False"
+          - "Solution().hasDuplicate([]) == False"
       - slug: valid-anagram
         title: "Valid Anagram"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/valid-anagram/
         neetcode_url: https://neetcode.io/problems/is-anagram
+        checks:
+          - "Solution().isAnagram('anagram', 'nagaram') == True"
+          - "Solution().isAnagram('rat', 'car') == False"
+          - "Solution().isAnagram('a', 'ab') == False"
       - slug: two-sum
         title: "Two Sum"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/two-sum/
         neetcode_url: https://neetcode.io/problems/two-integer-sum
+        checks:
+          - "Solution().twoSum([2, 7, 11, 15], 9) == [0, 1]"
+          - "Solution().twoSum([3, 2, 4], 6) == [1, 2]"
+          - "Solution().twoSum([3, 3], 6) == [0, 1]"
       - slug: group-anagrams
         title: "Group Anagrams"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/group-anagrams/
         neetcode_url: https://neetcode.io/problems/anagram-groups
+        checks:
+          - "sorted(map(sorted, Solution().groupAnagrams(['eat', 'tea', 'tan', 'ate', 'nat', 'bat']))) == [['ate', 'eat', 'tea'], ['bat'], ['nat', 'tan']]"
+          - "Solution().groupAnagrams(['']) == [['']]"
+          - "sorted(map(sorted, Solution().groupAnagrams(['a', 'b', 'a']))) == [['a', 'a'], ['b']]"
       - slug: top-k-frequent-elements
         title: "Top K Frequent Elements"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/top-k-frequent-elements/
         neetcode_url: https://neetcode.io/problems/top-k-elements-in-list
+        checks:
+          - "sorted(Solution().topKFrequent([1, 1, 1, 2, 2, 3], 2)) == [1, 2]"
+          - "Solution().topKFrequent([1], 1) == [1]"
+          - "sorted(Solution().topKFrequent([4, 4, 4, 5, 5, 6], 3)) == [4, 5, 6]"
       - slug: product-of-array-except-self
         title: "Product of Array Except Self"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/product-of-array-except-self/
         neetcode_url: https://neetcode.io/problems/products-of-array-discluding-self
+        checks:
+          - "Solution().productExceptSelf([1, 2, 3, 4]) == [24, 12, 8, 6]"
+          - "Solution().productExceptSelf([-1, 1, 0, -3, 3]) == [0, 0, 9, 0, 0]"
+          - "Solution().productExceptSelf([2, 3]) == [3, 2]"
       - slug: encode-and-decode-strings
         title: "Encode and Decode Strings"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/encode-and-decode-strings/
         neetcode_url: https://neetcode.io/problems/string-encode-and-decode
+        checks:
+          - "Solution().decode(Solution().encode(['neet', 'code', 'love', 'you'])) == ['neet', 'code', 'love', 'you']"
+          - "Solution().decode(Solution().encode(['', '#', 'a#b', '4#x'])) == ['', '#', 'a#b', '4#x']"
+          - "Solution().decode(Solution().encode([])) == []"
       - slug: longest-consecutive-sequence
         title: "Longest Consecutive Sequence"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/longest-consecutive-sequence/
         neetcode_url: https://neetcode.io/problems/longest-consecutive-sequence
+        checks:
+          - "Solution().longestConsecutive([100, 4, 200, 1, 3, 2]) == 4"
+          - "Solution().longestConsecutive([0, 3, 7, 2, 5, 8, 4, 6, 0, 1]) == 9"
+          - "Solution().longestConsecutive([]) == 0"
   - name: "Two Pointers"
     problems:
       - slug: valid-palindrome
@@ -55,16 +93,28 @@ categories:
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/valid-palindrome/
         neetcode_url: https://neetcode.io/problems/is-palindrome
+        checks:
+          - "Solution().isPalindrome('A man, a plan, a canal: Panama') == True"
+          - "Solution().isPalindrome('race a car') == False"
+          - "Solution().isPalindrome(' ') == True"
       - slug: 3sum
         title: "3Sum"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/3sum/
         neetcode_url: https://neetcode.io/problems/three-integer-sum
+        checks:
+          - "sorted(map(sorted, Solution().threeSum([-1, 0, 1, 2, -1, -4]))) == [[-1, -1, 2], [-1, 0, 1]]"
+          - "Solution().threeSum([0, 1, 1]) == []"
+          - "sorted(map(sorted, Solution().threeSum([0, 0, 0, 0]))) == [[0, 0, 0]]"
       - slug: container-with-most-water
         title: "Container With Most Water"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/container-with-most-water/
         neetcode_url: https://neetcode.io/problems/max-water-container
+        checks:
+          - "Solution().maxArea([1, 8, 6, 2, 5, 4, 8, 3, 7]) == 49"
+          - "Solution().maxArea([1, 1]) == 1"
+          - "Solution().maxArea([2, 3, 4, 5, 18, 17, 6]) == 17"
   - name: "Sliding Window"
     problems:
       - slug: best-time-to-buy-and-sell-stock
@@ -72,21 +122,38 @@ categories:
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/best-time-to-buy-and-sell-stock/
         neetcode_url: https://neetcode.io/problems/buy-and-sell-crypto
+        checks:
+          - "Solution().maxProfit([7, 1, 5, 3, 6, 4]) == 5"
+          - "Solution().maxProfit([7, 6, 4, 3, 1]) == 0"
+          - "Solution().maxProfit([2, 4, 1]) == 2"
       - slug: longest-substring-without-repeating-characters
         title: "Longest Substring Without Repeating Characters"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/longest-substring-without-repeating-characters/
         neetcode_url: https://neetcode.io/problems/longest-substring-without-duplicates
+        checks:
+          - "Solution().lengthOfLongestSubstring('abcabcbb') == 3"
+          - "Solution().lengthOfLongestSubstring('bbbbb') == 1"
+          - "Solution().lengthOfLongestSubstring('pwwkew') == 3"
+          - "Solution().lengthOfLongestSubstring('') == 0"
       - slug: longest-repeating-character-replacement
         title: "Longest Repeating Character Replacement"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/longest-repeating-character-replacement/
         neetcode_url: https://neetcode.io/problems/longest-repeating-substring-with-replacement
+        checks:
+          - "Solution().characterReplacement('ABAB', 2) == 4"
+          - "Solution().characterReplacement('AABABBA', 1) == 4"
+          - "Solution().characterReplacement('A', 0) == 1"
       - slug: minimum-window-substring
         title: "Minimum Window Substring"
         difficulty: hard
         leetcode_url: https://leetcode.com/problems/minimum-window-substring/
         neetcode_url: https://neetcode.io/problems/minimum-window-with-characters
+        checks:
+          - "Solution().minWindow('ADOBECODEBANC', 'ABC') == 'BANC'"
+          - "Solution().minWindow('a', 'a') == 'a'"
+          - "Solution().minWindow('a', 'aa') == ''"
   - name: "Stack"
     problems:
       - slug: valid-parentheses
@@ -94,6 +161,11 @@ categories:
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/valid-parentheses/
         neetcode_url: https://neetcode.io/problems/validate-parentheses
+        checks:
+          - "Solution().isValid('()[]{}') == True"
+          - "Solution().isValid('(]') == False"
+          - "Solution().isValid('([)]') == False"
+          - "Solution().isValid('') == True"
   - name: "Binary Search"
     problems:
       - slug: find-minimum-in-rotated-sorted-array
@@ -101,11 +173,19 @@ categories:
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/
         neetcode_url: https://neetcode.io/problems/find-minimum-in-rotated-sorted-array
+        checks:
+          - "Solution().findMin([3, 4, 5, 1, 2]) == 1"
+          - "Solution().findMin([4, 5, 6, 7, 0, 1, 2]) == 0"
+          - "Solution().findMin([11, 13, 15, 17]) == 11"
       - slug: search-in-rotated-sorted-array
         title: "Search in Rotated Sorted Array"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/search-in-rotated-sorted-array/
         neetcode_url: https://neetcode.io/problems/find-target-in-rotated-sorted-array
+        checks:
+          - "Solution().search([4, 5, 6, 7, 0, 1, 2], 0) == 4"
+          - "Solution().search([4, 5, 6, 7, 0, 1, 2], 3) == -1"
+          - "Solution().search([1], 0) == -1"
   - name: "Linked List"
     problems:
       - slug: reverse-linked-list
@@ -113,31 +193,55 @@ categories:
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/reverse-linked-list/
         neetcode_url: https://neetcode.io/problems/reverse-a-linked-list
+        checks:
+          - "read_list(Solution().reverseList(make_list([1, 2, 3, 4, 5]))) == [5, 4, 3, 2, 1]"
+          - "read_list(Solution().reverseList(make_list([1, 2]))) == [2, 1]"
+          - "Solution().reverseList(make_list([])) is None"
       - slug: merge-two-sorted-lists
         title: "Merge Two Sorted Lists"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/merge-two-sorted-lists/
         neetcode_url: https://neetcode.io/problems/merge-two-sorted-linked-lists
+        checks:
+          - "read_list(Solution().mergeTwoLists(make_list([1, 2, 4]), make_list([1, 3, 4]))) == [1, 1, 2, 3, 4, 4]"
+          - "Solution().mergeTwoLists(make_list([]), make_list([])) is None"
+          - "read_list(Solution().mergeTwoLists(make_list([]), make_list([0]))) == [0]"
       - slug: reorder-list
         title: "Reorder List"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/reorder-list/
         neetcode_url: https://neetcode.io/problems/reorder-linked-list
+        checks:
+          - "read_list(mutate(make_list([1, 2, 3, 4]), lambda h: Solution().reorderList(h))) == [1, 4, 2, 3]"
+          - "read_list(mutate(make_list([1, 2, 3, 4, 5]), lambda h: Solution().reorderList(h))) == [1, 5, 2, 4, 3]"
+          - "read_list(mutate(make_list([1]), lambda h: Solution().reorderList(h))) == [1]"
       - slug: remove-nth-node-from-end-of-list
         title: "Remove Nth Node From End of List"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/remove-nth-node-from-end-of-list/
         neetcode_url: https://neetcode.io/problems/remove-node-from-end-of-linked-list
+        checks:
+          - "read_list(Solution().removeNthFromEnd(make_list([1, 2, 3, 4, 5]), 2)) == [1, 2, 3, 5]"
+          - "Solution().removeNthFromEnd(make_list([1]), 1) is None"
+          - "read_list(Solution().removeNthFromEnd(make_list([1, 2]), 1)) == [1]"
       - slug: linked-list-cycle
         title: "Linked List Cycle"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/linked-list-cycle/
         neetcode_url: https://neetcode.io/problems/linked-list-cycle-detection
+        checks:
+          - "Solution().hasCycle(make_cycle([3, 2, 0, -4], 1)) == True"
+          - "Solution().hasCycle(make_cycle([1, 2], -1)) == False"
+          - "Solution().hasCycle(make_cycle([1], 0)) == True"
       - slug: merge-k-sorted-lists
         title: "Merge k Sorted Lists"
         difficulty: hard
         leetcode_url: https://leetcode.com/problems/merge-k-sorted-lists/
         neetcode_url: https://neetcode.io/problems/merge-k-sorted-linked-lists
+        checks:
+          - "read_list(Solution().mergeKLists([make_list([1, 4, 5]), make_list([1, 3, 4]), make_list([2, 6])])) == [1, 1, 2, 3, 4, 4, 5, 6]"
+          - "Solution().mergeKLists([]) is None"
+          - "Solution().mergeKLists([make_list([])]) is None"
   - name: "Trees"
     problems:
       - slug: invert-binary-tree
@@ -145,56 +249,100 @@ categories:
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/invert-binary-tree/
         neetcode_url: https://neetcode.io/problems/invert-a-binary-tree
+        checks:
+          - "read_tree(Solution().invertTree(make_tree([4, 2, 7, 1, 3, 6, 9]))) == [4, 7, 2, 9, 6, 3, 1]"
+          - "read_tree(Solution().invertTree(make_tree([2, 1, 3]))) == [2, 3, 1]"
+          - "Solution().invertTree(make_tree([])) is None"
       - slug: maximum-depth-of-binary-tree
         title: "Maximum Depth of Binary Tree"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/maximum-depth-of-binary-tree/
         neetcode_url: https://neetcode.io/problems/depth-of-binary-tree
+        checks:
+          - "Solution().maxDepth(make_tree([3, 9, 20, None, None, 15, 7])) == 3"
+          - "Solution().maxDepth(make_tree([1, None, 2])) == 2"
+          - "Solution().maxDepth(make_tree([])) == 0"
       - slug: same-tree
         title: "Same Tree"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/same-tree/
         neetcode_url: https://neetcode.io/problems/same-binary-tree
+        checks:
+          - "Solution().isSameTree(make_tree([1, 2, 3]), make_tree([1, 2, 3])) == True"
+          - "Solution().isSameTree(make_tree([1, 2]), make_tree([1, None, 2])) == False"
+          - "Solution().isSameTree(make_tree([]), make_tree([])) == True"
       - slug: subtree-of-another-tree
         title: "Subtree of Another Tree"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/subtree-of-another-tree/
         neetcode_url: https://neetcode.io/problems/subtree-of-a-binary-tree
+        checks:
+          - "Solution().isSubtree(make_tree([3, 4, 5, 1, 2]), make_tree([4, 1, 2])) == True"
+          - "Solution().isSubtree(make_tree([3, 4, 5, 1, 2, None, None, None, None, 0]), make_tree([4, 1, 2])) == False"
+          - "Solution().isSubtree(make_tree([1, 1]), make_tree([1])) == True"
       - slug: lowest-common-ancestor-of-a-binary-search-tree
         title: "Lowest Common Ancestor of a Binary Search Tree"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/
         neetcode_url: https://neetcode.io/problems/lowest-common-ancestor-in-binary-search-tree
+        checks:
+          - "Solution().lowestCommonAncestor(make_tree([6, 2, 8, 0, 4, 7, 9]), TreeNode(2), TreeNode(8)).val == 6"
+          - "Solution().lowestCommonAncestor(make_tree([6, 2, 8, 0, 4, 7, 9]), TreeNode(2), TreeNode(4)).val == 2"
+          - "Solution().lowestCommonAncestor(make_tree([2, 1]), TreeNode(2), TreeNode(1)).val == 2"
       - slug: binary-tree-level-order-traversal
         title: "Binary Tree Level Order Traversal"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/binary-tree-level-order-traversal/
         neetcode_url: https://neetcode.io/problems/level-order-traversal-of-binary-tree
+        checks:
+          - "Solution().levelOrder(make_tree([3, 9, 20, None, None, 15, 7])) == [[3], [9, 20], [15, 7]]"
+          - "Solution().levelOrder(make_tree([1])) == [[1]]"
+          - "Solution().levelOrder(make_tree([])) == []"
       - slug: validate-binary-search-tree
         title: "Validate Binary Search Tree"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/validate-binary-search-tree/
         neetcode_url: https://neetcode.io/problems/valid-binary-search-tree
+        checks:
+          - "Solution().isValidBST(make_tree([2, 1, 3])) == True"
+          - "Solution().isValidBST(make_tree([5, 1, 4, None, None, 3, 6])) == False"
+          - "Solution().isValidBST(make_tree([5, 4, 6, None, None, 3, 7])) == False"
       - slug: kth-smallest-element-in-a-bst
         title: "Kth Smallest Element in a BST"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/kth-smallest-element-in-a-bst/
         neetcode_url: https://neetcode.io/problems/kth-smallest-integer-in-bst
+        checks:
+          - "Solution().kthSmallest(make_tree([3, 1, 4, None, 2]), 1) == 1"
+          - "Solution().kthSmallest(make_tree([5, 3, 6, 2, 4, None, None, 1]), 3) == 3"
+          - "Solution().kthSmallest(make_tree([1]), 1) == 1"
       - slug: construct-binary-tree-from-preorder-and-inorder-traversal
         title: "Construct Binary Tree from Preorder and Inorder Traversal"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/
         neetcode_url: https://neetcode.io/problems/binary-tree-from-preorder-and-inorder-traversal
+        checks:
+          - "read_tree(Solution().buildTree([3, 9, 20, 15, 7], [9, 3, 15, 20, 7])) == [3, 9, 20, None, None, 15, 7]"
+          - "read_tree(Solution().buildTree([-1], [-1])) == [-1]"
+          - "read_tree(Solution().buildTree([1, 2], [2, 1])) == [1, 2]"
       - slug: binary-tree-maximum-path-sum
         title: "Binary Tree Maximum Path Sum"
         difficulty: hard
         leetcode_url: https://leetcode.com/problems/binary-tree-maximum-path-sum/
         neetcode_url: https://neetcode.io/problems/binary-tree-maximum-path-sum
+        checks:
+          - "Solution().maxPathSum(make_tree([1, 2, 3])) == 6"
+          - "Solution().maxPathSum(make_tree([-10, 9, 20, None, None, 15, 7])) == 42"
+          - "Solution().maxPathSum(make_tree([-3])) == -3"
       - slug: serialize-and-deserialize-binary-tree
         title: "Serialize and Deserialize Binary Tree"
         difficulty: hard
         leetcode_url: https://leetcode.com/problems/serialize-and-deserialize-binary-tree/
         neetcode_url: https://neetcode.io/problems/serialize-and-deserialize-binary-tree
+        checks:
+          - "read_tree(Codec().deserialize(Codec().serialize(make_tree([1, 2, 3, None, None, 4, 5])))) == [1, 2, 3, None, None, 4, 5]"
+          - "Codec().deserialize(Codec().serialize(make_tree([]))) is None"
+          - "read_tree(Codec().deserialize(Codec().serialize(make_tree([1, None, 2])))) == [1, None, 2]"
   - name: "Tries"
     problems:
       - slug: implement-trie-prefix-tree
@@ -202,16 +350,30 @@ categories:
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/implement-trie-prefix-tree/
         neetcode_url: https://neetcode.io/problems/implement-prefix-tree
+        checks:
+          - "mutate(Trie(), lambda t: t.insert('apple')).search('apple') == True"
+          - "mutate(Trie(), lambda t: t.insert('apple')).search('app') == False"
+          - "mutate(Trie(), lambda t: t.insert('apple')).startsWith('app') == True"
+          - "Trie().search('') == False"
       - slug: design-add-and-search-words-data-structure
         title: "Design Add and Search Words Data Structure"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/design-add-and-search-words-data-structure/
         neetcode_url: https://neetcode.io/problems/design-word-search-data-structure
+        checks:
+          - "mutate(WordDictionary(), lambda d: [d.addWord('bad'), d.addWord('dad'), d.addWord('mad')]).search('pad') == False"
+          - "mutate(WordDictionary(), lambda d: [d.addWord('bad'), d.addWord('dad'), d.addWord('mad')]).search('.ad') == True"
+          - "mutate(WordDictionary(), lambda d: [d.addWord('bad'), d.addWord('dad'), d.addWord('mad')]).search('b..') == True"
+          - "mutate(WordDictionary(), lambda d: d.addWord('a')).search('a.') == False"
       - slug: word-search-ii
         title: "Word Search II"
         difficulty: hard
         leetcode_url: https://leetcode.com/problems/word-search-ii/
         neetcode_url: https://neetcode.io/problems/search-for-word-ii
+        checks:
+          - "sorted(Solution().findWords([['o','a','a','n'],['e','t','a','e'],['i','h','k','r'],['i','f','l','v']], ['oath','pea','eat','rain'])) == ['eat', 'oath']"
+          - "Solution().findWords([['a','b'],['c','d']], ['abcb']) == []"
+          - "sorted(Solution().findWords([['a']], ['a'])) == ['a']"
   - name: "Heap / Priority Queue"
     problems:
       - slug: find-median-from-data-stream
@@ -219,6 +381,10 @@ categories:
         difficulty: hard
         leetcode_url: https://leetcode.com/problems/find-median-from-data-stream/
         neetcode_url: https://neetcode.io/problems/find-median-in-a-data-stream
+        checks:
+          - "mutate(MedianFinder(), lambda m: [m.addNum(1), m.addNum(2)]).findMedian() == 1.5"
+          - "mutate(MedianFinder(), lambda m: [m.addNum(1), m.addNum(2), m.addNum(3)]).findMedian() == 2.0"
+          - "mutate(MedianFinder(), lambda m: m.addNum(5)).findMedian() == 5.0"
   - name: "Backtracking"
     problems:
       - slug: combination-sum
@@ -226,11 +392,19 @@ categories:
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/combination-sum/
         neetcode_url: https://neetcode.io/problems/combination-target-sum
+        checks:
+          - "sorted(map(sorted, Solution().combinationSum([2, 3, 6, 7], 7))) == [[2, 2, 3], [7]]"
+          - "sorted(map(sorted, Solution().combinationSum([2, 3, 5], 8))) == [[2, 2, 2, 2], [2, 3, 3], [3, 5]]"
+          - "Solution().combinationSum([2], 1) == []"
       - slug: word-search
         title: "Word Search"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/word-search/
         neetcode_url: https://neetcode.io/problems/search-for-word
+        checks:
+          - "Solution().exist([['A','B','C','E'],['S','F','C','S'],['A','D','E','E']], 'ABCCED') == True"
+          - "Solution().exist([['A','B','C','E'],['S','F','C','S'],['A','D','E','E']], 'ABCB') == False"
+          - "Solution().exist([['A']], 'A') == True"
   - name: "Graphs"
     problems:
       - slug: number-of-islands
@@ -238,31 +412,56 @@ categories:
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/number-of-islands/
         neetcode_url: https://neetcode.io/problems/count-number-of-islands
+        checks:
+          - "Solution().numIslands([['1','1','0','0','0'],['1','1','0','0','0'],['0','0','1','0','0'],['0','0','0','1','1']]) == 3"
+          - "Solution().numIslands([['1','1','1','1','0'],['1','1','0','1','0'],['1','1','0','0','0'],['0','0','0','0','0']]) == 1"
+          - "Solution().numIslands([['0']]) == 0"
       - slug: clone-graph
         title: "Clone Graph"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/clone-graph/
         neetcode_url: https://neetcode.io/problems/clone-graph
+        checks:
+          - "read_graph(Solution().cloneGraph(make_graph([[2, 4], [1, 3], [2, 4], [1, 3]]))) == [[2, 4], [1, 3], [2, 4], [1, 3]]"
+          - "Solution().cloneGraph(None) is None"
+          - "Solution().cloneGraph(make_graph([[]])) is not make_graph([[]]) and read_graph(Solution().cloneGraph(make_graph([[]]))) == [[]]"
+          - "(lambda original: Solution().cloneGraph(original) is not original)(make_graph([[2], [1]])) == True"
       - slug: pacific-atlantic-water-flow
         title: "Pacific Atlantic Water Flow"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/pacific-atlantic-water-flow/
         neetcode_url: https://neetcode.io/problems/pacific-atlantic-water-flow
+        checks:
+          - "sorted(map(list, Solution().pacificAtlantic([[1,2,2,3,5],[3,2,3,4,4],[2,4,5,3,1],[6,7,1,4,5],[5,1,1,2,4]]))) == [[0, 4], [1, 3], [1, 4], [2, 2], [3, 0], [3, 1], [4, 0]]"
+          - "sorted(map(list, Solution().pacificAtlantic([[1]]))) == [[0, 0]]"
+          - "Solution().pacificAtlantic([]) == []"
       - slug: course-schedule
         title: "Course Schedule"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/course-schedule/
         neetcode_url: https://neetcode.io/problems/course-schedule
+        checks:
+          - "Solution().canFinish(2, [[1, 0]]) == True"
+          - "Solution().canFinish(2, [[1, 0], [0, 1]]) == False"
+          - "Solution().canFinish(1, []) == True"
       - slug: number-of-connected-components-in-an-undirected-graph
         title: "Number of Connected Components in an Undirected Graph"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/
         neetcode_url: https://neetcode.io/problems/count-connected-components
+        checks:
+          - "Solution().countComponents(5, [[0, 1], [1, 2], [3, 4]]) == 2"
+          - "Solution().countComponents(5, [[0, 1], [1, 2], [2, 3], [3, 4]]) == 1"
+          - "Solution().countComponents(3, []) == 3"
       - slug: graph-valid-tree
         title: "Graph Valid Tree"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/graph-valid-tree/
         neetcode_url: https://neetcode.io/problems/valid-tree
+        checks:
+          - "Solution().validTree(5, [[0, 1], [0, 2], [0, 3], [1, 4]]) == True"
+          - "Solution().validTree(5, [[0, 1], [1, 2], [2, 3], [1, 3], [1, 4]]) == False"
+          - "Solution().validTree(1, []) == True"
   - name: "Advanced Graphs"
     problems:
       - slug: alien-dictionary
@@ -270,6 +469,10 @@ categories:
         difficulty: hard
         leetcode_url: https://leetcode.com/problems/alien-dictionary/
         neetcode_url: https://neetcode.io/problems/foreign-dictionary
+        checks:
+          - "Solution().foreignDictionary(['wrt', 'wrf', 'er', 'ett', 'rftt']) == 'wertf'"
+          - "Solution().foreignDictionary(['z', 'x', 'z']) == ''"
+          - "Solution().foreignDictionary(['abc', 'ab']) == ''"
   - name: "1-D DP"
     problems:
       - slug: climbing-stairs
@@ -277,51 +480,95 @@ categories:
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/climbing-stairs/
         neetcode_url: https://neetcode.io/problems/climbing-stairs
+        checks:
+          - "Solution().climbStairs(2) == 2"
+          - "Solution().climbStairs(3) == 3"
+          - "Solution().climbStairs(1) == 1"
+          - "Solution().climbStairs(5) == 8"
       - slug: house-robber
         title: "House Robber"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/house-robber/
         neetcode_url: https://neetcode.io/problems/house-robber
+        checks:
+          - "Solution().rob([1, 2, 3, 1]) == 4"
+          - "Solution().rob([2, 7, 9, 3, 1]) == 12"
+          - "Solution().rob([5]) == 5"
       - slug: house-robber-ii
         title: "House Robber II"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/house-robber-ii/
         neetcode_url: https://neetcode.io/problems/house-robber-ii
+        checks:
+          - "Solution().rob([2, 3, 2]) == 3"
+          - "Solution().rob([1, 2, 3, 1]) == 4"
+          - "Solution().rob([1, 2, 3]) == 3"
+          - "Solution().rob([5]) == 5"
       - slug: longest-palindromic-substring
         title: "Longest Palindromic Substring"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/longest-palindromic-substring/
         neetcode_url: https://neetcode.io/problems/longest-palindromic-substring
+        checks:
+          - "Solution().longestPalindrome('babad') in ('bab', 'aba')"
+          - "Solution().longestPalindrome('cbbd') == 'bb'"
+          - "Solution().longestPalindrome('a') == 'a'"
       - slug: palindromic-substrings
         title: "Palindromic Substrings"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/palindromic-substrings/
         neetcode_url: https://neetcode.io/problems/palindromic-substrings
+        checks:
+          - "Solution().countSubstrings('abc') == 3"
+          - "Solution().countSubstrings('aaa') == 6"
+          - "Solution().countSubstrings('a') == 1"
       - slug: decode-ways
         title: "Decode Ways"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/decode-ways/
         neetcode_url: https://neetcode.io/problems/decode-ways
+        checks:
+          - "Solution().numDecodings('12') == 2"
+          - "Solution().numDecodings('226') == 3"
+          - "Solution().numDecodings('06') == 0"
+          - "Solution().numDecodings('10') == 1"
       - slug: coin-change
         title: "Coin Change"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/coin-change/
         neetcode_url: https://neetcode.io/problems/coin-change
+        checks:
+          - "Solution().coinChange([1, 2, 5], 11) == 3"
+          - "Solution().coinChange([2], 3) == -1"
+          - "Solution().coinChange([1], 0) == 0"
       - slug: maximum-product-subarray
         title: "Maximum Product Subarray"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/maximum-product-subarray/
         neetcode_url: https://neetcode.io/problems/maximum-product-subarray
+        checks:
+          - "Solution().maxProduct([2, 3, -2, 4]) == 6"
+          - "Solution().maxProduct([-2, 0, -1]) == 0"
+          - "Solution().maxProduct([-2]) == -2"
+          - "Solution().maxProduct([-2, 3, -4]) == 24"
       - slug: word-break
         title: "Word Break"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/word-break/
         neetcode_url: https://neetcode.io/problems/word-break
+        checks:
+          - "Solution().wordBreak('leetcode', ['leet', 'code']) == True"
+          - "Solution().wordBreak('applepenapple', ['apple', 'pen']) == True"
+          - "Solution().wordBreak('catsandog', ['cats', 'dog', 'sand', 'and', 'cat']) == False"
       - slug: longest-increasing-subsequence
         title: "Longest Increasing Subsequence"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/longest-increasing-subsequence/
         neetcode_url: https://neetcode.io/problems/longest-increasing-subsequence
+        checks:
+          - "Solution().lengthOfLIS([10, 9, 2, 5, 3, 7, 101, 18]) == 4"
+          - "Solution().lengthOfLIS([0, 1, 0, 3, 2, 3]) == 4"
+          - "Solution().lengthOfLIS([7, 7, 7, 7]) == 1"
   - name: "2-D DP"
     problems:
       - slug: unique-paths
@@ -329,11 +576,19 @@ categories:
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/unique-paths/
         neetcode_url: https://neetcode.io/problems/count-paths
+        checks:
+          - "Solution().uniquePaths(3, 7) == 28"
+          - "Solution().uniquePaths(3, 2) == 3"
+          - "Solution().uniquePaths(1, 1) == 1"
       - slug: longest-common-subsequence
         title: "Longest Common Subsequence"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/longest-common-subsequence/
         neetcode_url: https://neetcode.io/problems/longest-common-subsequence
+        checks:
+          - "Solution().longestCommonSubsequence('abcde', 'ace') == 3"
+          - "Solution().longestCommonSubsequence('abc', 'abc') == 3"
+          - "Solution().longestCommonSubsequence('abc', 'def') == 0"
   - name: "Greedy"
     problems:
       - slug: maximum-subarray
@@ -341,11 +596,19 @@ categories:
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/maximum-subarray/
         neetcode_url: https://neetcode.io/problems/maximum-subarray
+        checks:
+          - "Solution().maxSubArray([-2, 1, -3, 4, -1, 2, 1, -5, 4]) == 6"
+          - "Solution().maxSubArray([1]) == 1"
+          - "Solution().maxSubArray([-1, -2]) == -1"
       - slug: jump-game
         title: "Jump Game"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/jump-game/
         neetcode_url: https://neetcode.io/problems/jump-game
+        checks:
+          - "Solution().canJump([2, 3, 1, 1, 4]) == True"
+          - "Solution().canJump([3, 2, 1, 0, 4]) == False"
+          - "Solution().canJump([0]) == True"
   - name: "Intervals"
     problems:
       - slug: insert-interval
@@ -353,26 +616,46 @@ categories:
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/insert-interval/
         neetcode_url: https://neetcode.io/problems/insert-new-interval
+        checks:
+          - "Solution().insert([[1, 3], [6, 9]], [2, 5]) == [[1, 5], [6, 9]]"
+          - "Solution().insert([[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]], [4, 8]) == [[1, 2], [3, 10], [12, 16]]"
+          - "Solution().insert([], [5, 7]) == [[5, 7]]"
       - slug: merge-intervals
         title: "Merge Intervals"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/merge-intervals/
         neetcode_url: https://neetcode.io/problems/merge-intervals
+        checks:
+          - "Solution().merge([[1, 3], [2, 6], [8, 10], [15, 18]]) == [[1, 6], [8, 10], [15, 18]]"
+          - "Solution().merge([[1, 4], [4, 5]]) == [[1, 5]]"
+          - "Solution().merge([[1, 4]]) == [[1, 4]]"
       - slug: non-overlapping-intervals
         title: "Non-overlapping Intervals"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/non-overlapping-intervals/
         neetcode_url: https://neetcode.io/problems/non-overlapping-intervals
+        checks:
+          - "Solution().eraseOverlapIntervals([[1, 2], [2, 3], [3, 4], [1, 3]]) == 1"
+          - "Solution().eraseOverlapIntervals([[1, 2], [1, 2], [1, 2]]) == 2"
+          - "Solution().eraseOverlapIntervals([[1, 2], [2, 3]]) == 0"
       - slug: meeting-rooms
         title: "Meeting Rooms"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/meeting-rooms/
         neetcode_url: https://neetcode.io/problems/meeting-schedule
+        checks:
+          - "Solution().canAttendMeetings([[0, 30], [5, 10], [15, 20]]) == False"
+          - "Solution().canAttendMeetings([[7, 10], [2, 4]]) == True"
+          - "Solution().canAttendMeetings([]) == True"
       - slug: meeting-rooms-ii
         title: "Meeting Rooms II"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/meeting-rooms-ii/
         neetcode_url: https://neetcode.io/problems/meeting-schedule-ii
+        checks:
+          - "Solution().minMeetingRooms([[0, 30], [5, 10], [15, 20]]) == 2"
+          - "Solution().minMeetingRooms([[7, 10], [2, 4]]) == 1"
+          - "Solution().minMeetingRooms([]) == 0"
   - name: "Math & Geometry"
     problems:
       - slug: rotate-image
@@ -380,16 +663,28 @@ categories:
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/rotate-image/
         neetcode_url: https://neetcode.io/problems/rotate-matrix
+        checks:
+          - "mutate([[1, 2, 3], [4, 5, 6], [7, 8, 9]], lambda m: Solution().rotate(m)) == [[7, 4, 1], [8, 5, 2], [9, 6, 3]]"
+          - "mutate([[1, 2], [3, 4]], lambda m: Solution().rotate(m)) == [[3, 1], [4, 2]]"
+          - "mutate([[1]], lambda m: Solution().rotate(m)) == [[1]]"
       - slug: spiral-matrix
         title: "Spiral Matrix"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/spiral-matrix/
         neetcode_url: https://neetcode.io/problems/spiral-matrix
+        checks:
+          - "Solution().spiralOrder([[1, 2, 3], [4, 5, 6], [7, 8, 9]]) == [1, 2, 3, 6, 9, 8, 7, 4, 5]"
+          - "Solution().spiralOrder([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]) == [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]"
+          - "Solution().spiralOrder([[7]]) == [7]"
       - slug: set-matrix-zeroes
         title: "Set Matrix Zeroes"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/set-matrix-zeroes/
         neetcode_url: https://neetcode.io/problems/set-zeroes-in-matrix
+        checks:
+          - "mutate([[1, 1, 1], [1, 0, 1], [1, 1, 1]], lambda m: Solution().setZeroes(m)) == [[1, 0, 1], [0, 0, 0], [1, 0, 1]]"
+          - "mutate([[0, 1, 2, 0], [3, 4, 5, 2], [1, 3, 1, 5]], lambda m: Solution().setZeroes(m)) == [[0, 0, 0, 0], [0, 4, 5, 0], [0, 3, 1, 0]]"
+          - "mutate([[1]], lambda m: Solution().setZeroes(m)) == [[1]]"
   - name: "Bit Manipulation"
     problems:
       - slug: number-of-1-bits
@@ -397,23 +692,44 @@ categories:
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/number-of-1-bits/
         neetcode_url: https://neetcode.io/problems/number-of-one-bits
+        checks:
+          - "Solution().hammingWeight(11) == 3"
+          - "Solution().hammingWeight(128) == 1"
+          - "Solution().hammingWeight(0) == 0"
       - slug: counting-bits
         title: "Counting Bits"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/counting-bits/
         neetcode_url: https://neetcode.io/problems/counting-bits
+        checks:
+          - "Solution().countBits(2) == [0, 1, 1]"
+          - "Solution().countBits(5) == [0, 1, 1, 2, 1, 2]"
+          - "Solution().countBits(0) == [0]"
       - slug: reverse-bits
         title: "Reverse Bits"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/reverse-bits/
         neetcode_url: https://neetcode.io/problems/reverse-bits
+        checks:
+          - "Solution().reverseBits(43261596) == 964176192"
+          - "Solution().reverseBits(1) == 2147483648"
+          - "Solution().reverseBits(0) == 0"
       - slug: missing-number
         title: "Missing Number"
         difficulty: easy
         leetcode_url: https://leetcode.com/problems/missing-number/
         neetcode_url: https://neetcode.io/problems/missing-number
+        checks:
+          - "Solution().missingNumber([3, 0, 1]) == 2"
+          - "Solution().missingNumber([0, 1]) == 2"
+          - "Solution().missingNumber([9, 6, 4, 2, 3, 5, 7, 0, 1]) == 8"
       - slug: sum-of-two-integers
         title: "Sum of Two Integers"
         difficulty: medium
         leetcode_url: https://leetcode.com/problems/sum-of-two-integers/
         neetcode_url: https://neetcode.io/problems/sum-of-two-integers
+        checks:
+          - "Solution().getSum(1, 2) == 3"
+          - "Solution().getSum(2, 3) == 5"
+          - "Solution().getSum(-2, 3) == 1"
+          - "Solution().getSum(-1, -1) == -2"

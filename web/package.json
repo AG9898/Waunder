@@ -17,7 +17,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:repo-tasks": "node scripts/check-repo-tasks.mjs"
+    "check:repo-tasks": "node scripts/check-repo-tasks.mjs",
+    "check:problem-checks": "node scripts/check-problem-checks.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",

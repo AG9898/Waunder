@@ -44,7 +44,7 @@ RSpec.describe "Api prep problems", type: :request do
     expect(json["categories"].size).to eq(18)
     expect(json["categories"].sum { |c| c["problems"].size }).to eq(75)
     expect(json["categories"].first["problems"].first.keys).to contain_exactly(
-      "slug", "source", "title", "category", "difficulty", "leetcode_url", "neetcode_url", "url", "status", "notes", "solution", "analysis", "updated_at"
+      "slug", "source", "title", "category", "difficulty", "leetcode_url", "neetcode_url", "checks", "url", "status", "notes", "solution", "analysis", "updated_at"
     )
     expect(json["custom"]).to eq([])
     expect(json["summary"]).to include("total" => 75, "by_status" => include("not_started" => 75))

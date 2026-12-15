@@ -44,9 +44,26 @@ RSpec.describe AssessmentPrep::Bank do
         expect(%w[easy medium hard]).to include(problem["difficulty"])
         expect(problem["leetcode_url"]).to eq("https://leetcode.com/problems/#{problem['slug']}/")
         expect(problem["neetcode_url"]).to match(%r{\Ahttps://neetcode\.io/problems/[a-z0-9-]+\z}) if problem.key?("neetcode_url")
-        expect(problem.keys - %w[slug title difficulty leetcode_url neetcode_url]).to be_empty, "#{problem['slug']} carries no hints or solutions"
+        expect(problem.keys - %w[slug title difficulty leetcode_url neetcode_url checks]).to be_empty, "#{problem['slug']} carries no hints or solutions"
       end
       expect(described_class.blind75_problems.values.map { |p| p["category"] }.uniq).to eq(categories.map { |c| c["name"] })
+    end
+
+    it "gives every problem default checks: expressions a judge would evaluate, no solution among them" do
+      problems.each do |problem|
+        checks = problem["checks"]
+        expect(checks).to be_an(Array), problem["slug"]
+        expect(checks.size).to be >= 2, "#{problem['slug']} needs at least two checks"
+        expect(checks).to all(be_a(String).and(be_present)), problem["slug"]
+        checks.each do |check|
+          # One expression per line, so the runner can time each separately.
+          expect(check).not_to include("\n"), "#{problem['slug']}: #{check}"
+          # A check calls the answer rather than being it. Ruby cannot compile Python, so the
+          # real guarantee — that each line is an *expression*, which no statement can be — is
+          # `npm run check:problem-checks`, which compiles each one in Pyodide.
+          expect(check).to include("("), "#{problem['slug']}: #{check} calls nothing"
+        end
+      end
     end
   end
 

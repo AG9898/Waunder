@@ -121,6 +121,114 @@ class TreeNode:
 
     def __repr__(self):
         return f"TreeNode({self.val!r})"
+
+
+def make_list(values):
+    # A linked list from a Python list, as the judge builds one.
+    head = None
+    for value in reversed(list(values)):
+        head = ListNode(value, head)
+    return head
+
+
+def read_list(node, limit=10000):
+    # A linked list back to a Python list; stops at `limit` so a cycle cannot hang a check.
+    out = []
+    while node is not None and len(out) < limit:
+        out.append(node.val)
+        node = node.next
+    return out
+
+
+def make_cycle(values, pos):
+    # A linked list whose tail points back at index `pos`; -1 for no cycle.
+    head = make_list(values)
+    if pos < 0 or head is None:
+        return head
+    target, tail = head, head
+    for _ in range(pos):
+        target = target.next
+    while tail.next is not None:
+        tail = tail.next
+    tail.next = target
+    return head
+
+
+def make_tree(items):
+    # A binary tree from LeetCode's level-order list, where None is a missing child.
+    items = list(items)
+    if not items or items[0] is None:
+        return None
+    root = TreeNode(items[0])
+    queue, index = collections.deque([root]), 1
+    while queue and index < len(items):
+        node = queue.popleft()
+        for side in ("left", "right"):
+            if index >= len(items):
+                break
+            value = items[index]
+            index += 1
+            if value is None:
+                continue
+            child = TreeNode(value)
+            setattr(node, side, child)
+            queue.append(child)
+    return root
+
+
+def read_tree(root):
+    # A binary tree back to LeetCode's level-order list, with trailing Nones trimmed.
+    out, queue = [], collections.deque([root])
+    while queue:
+        node = queue.popleft()
+        if node is None:
+            out.append(None)
+            continue
+        out.append(node.val)
+        queue.append(node.left)
+        queue.append(node.right)
+    while out and out[-1] is None:
+        out.pop()
+    return out
+
+
+class Node:
+    # The adjacency-list node LeetCode's graph problems hand you.
+    def __init__(self, val=0, neighbors=None):
+        self.val, self.neighbors = val, neighbors if neighbors is not None else []
+
+    def __repr__(self):
+        return f"Node({self.val!r})"
+
+
+def make_graph(adjacency):
+    # A graph from LeetCode's 1-indexed adjacency list; returns the first node, or None.
+    if not adjacency:
+        return None
+    nodes = [Node(i + 1) for i in range(len(adjacency))]
+    for node, neighbors in zip(nodes, adjacency):
+        node.neighbors = [nodes[n - 1] for n in neighbors]
+    return nodes[0]
+
+
+def read_graph(node):
+    # A graph back to that adjacency list, by walking from `node`.
+    if node is None:
+        return []
+    seen, queue = {node.val: node}, collections.deque([node])
+    while queue:
+        current = queue.popleft()
+        for neighbor in current.neighbors:
+            if neighbor.val not in seen:
+                seen[neighbor.val] = neighbor
+                queue.append(neighbor)
+    return [sorted(n.val for n in seen[val].neighbors) for val in sorted(seen)]
+
+
+def mutate(obj, call):
+    # Run `call(obj)` for its side effect and hand `obj` back: a problem solved in place.
+    call(obj)
+    return obj
 """
 
 

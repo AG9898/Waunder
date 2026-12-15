@@ -224,7 +224,11 @@ function ProblemEditor({ problem }: { problem: PrepProblem }) {
         </Suspense>
       </section>
       <Suspense fallback={<Loading />}>
-        <SolutionRunner slug={problem.slug} solution={fields.solution} />
+        <SolutionRunner
+          slug={problem.slug}
+          solution={fields.solution}
+          checks={problem.checks}
+        />
       </Suspense>
       <SolutionAnalysis
         slug={problem.slug}

@@ -135,6 +135,7 @@ function blind75Problem(
     analysis: null,
     leetcode_url: `https://leetcode.com/problems/${slug}/`,
     neetcode_url: `https://neetcode.io/problems/${slug}`,
+    checks: ["Solution().hasDuplicate([1, 1]) == True"],
     url: "",
     status: "not_started",
     notes: "",
@@ -178,6 +179,7 @@ export const prepProblems: PrepProblems = {
       title: "Koko Eating Bananas",
       category: "Binary Search",
       difficulty: "medium",
+      checks: [], // Rails ships no default checks for an owner's own problem.
       analysis: null,
       leetcode_url: "",
       neetcode_url: "",

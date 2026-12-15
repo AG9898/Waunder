@@ -156,4 +156,51 @@ describe("SolutionRunner", () => {
     ).not.toThrow();
     blocked.mockRestore();
   });
+
+  // A runner that never answers: these cases are about what the pad holds before any run.
+  const idle = () => fakeRunner(() => new Promise<ScriptRun>(() => {}), []);
+
+  it("arrives with the problem's own checks already in the pad, ready to run", () => {
+    render(
+      <SolutionRunner
+        slug="contains-duplicate"
+        solution={"class Solution:\n    def hasDuplicate(self, nums):\n        return False\n"}
+        checks={["Solution().hasDuplicate([1, 1]) == True", "Solution().hasDuplicate([]) == False"]}
+        makeRunner={idle()}
+      />,
+    );
+
+    expect(screen.getByRole("textbox")).toHaveValue(
+      "Solution().hasDuplicate([1, 1]) == True\nSolution().hasDuplicate([]) == False\n",
+    );
+  });
+
+  it("renames the seeded call to the method the owner actually wrote", () => {
+    render(
+      <SolutionRunner
+        slug="contains-duplicate"
+        solution={"class Solution:\n    def containsDuplicate(self, nums):\n        return False\n"}
+        checks={["Solution().hasDuplicate([1, 1]) == True"]}
+        makeRunner={idle()}
+      />,
+    );
+
+    expect(screen.getByRole("textbox")).toHaveValue(
+      "Solution().containsDuplicate([1, 1]) == True\n",
+    );
+  });
+
+  it("keeps what the owner typed over the defaults, an emptied pad included", () => {
+    window.localStorage.setItem(scratchKey("contains-duplicate"), "");
+    render(
+      <SolutionRunner
+        slug="contains-duplicate"
+        solution={SOLUTION}
+        checks={["Solution().hasDuplicate([1, 1]) == True"]}
+        makeRunner={idle()}
+      />,
+    );
+
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
 });

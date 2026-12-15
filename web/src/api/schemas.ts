@@ -957,6 +957,8 @@ export const PrepProblemSchema = z.object({
   difficulty: goString,
   leetcode_url: goString,
   neetcode_url: goString,
+  // The judge-style calls seeded into the Run panel; [] for a custom problem.
+  checks: z.array(z.string()).nullish().transform((v) => v ?? []),
   url: goString,
   status: goString,
   notes: goString,

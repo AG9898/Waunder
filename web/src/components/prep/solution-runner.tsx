@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PythonRunner, ScriptRun } from "../../lib/pyodide/runner";
 import { createWorkerRunner } from "../../lib/pyodide/runner";
 import { caseTally, formatMs } from "../../lib/prep-run";
+import { seedChecks } from "../../lib/prep-checks";
 import { scratchKey, splitCases } from "../../lib/python-format";
 
 type RunState =
@@ -32,24 +33,34 @@ const CASE_LABELS: Record<string, string> = {
   value: "→",
 };
 
-function readScratch(slug: string): string {
+/**
+ * The scratch pad's starting contents: whatever the owner last typed for this problem, or
+ * failing that the problem's own default checks, so Run is ready to press without typing
+ * anything. A saved pad always wins, including a deliberately emptied one — re-seeding that
+ * would undo the owner's edit every time they came back.
+ */
+function readScratch(slug: string, checks: readonly string[], solution: string): string {
+  let saved: string | null;
   try {
-    return window.localStorage.getItem(scratchKey(slug)) ?? "";
+    saved = window.localStorage.getItem(scratchKey(slug));
   } catch {
-    return ""; // A browser with site data blocked still gets a working, forgetful scratch pad.
+    saved = null; // A browser with site data blocked still gets a working, forgetful scratch pad.
   }
+  return saved ?? seedChecks(checks, solution);
 }
 
 export function SolutionRunner({
   slug,
   solution,
+  checks = [],
   makeRunner = createWorkerRunner,
 }: {
   slug: string;
   solution: string;
+  checks?: readonly string[];
   makeRunner?: () => PythonRunner;
 }) {
-  const [scratch, setScratch] = useState(() => readScratch(slug));
+  const [scratch, setScratch] = useState(() => readScratch(slug, checks, solution));
   const [state, setState] = useState<RunState>({ phase: "idle" });
   const runner = useRef<PythonRunner | null>(null);
 
@@ -103,8 +114,10 @@ export function SolutionRunner({
       </div>
       <p className="prep-run-note">
         One check per line, each timed on its own. A line that comes out <code>True</code>{" "}
-        passed. Runs in this tab, never on a server; <code>List</code>, <code>Counter</code>,{" "}
-        <code>ListNode</code> and <code>TreeNode</code> are already imported, as on the judge.
+        passed. Runs in this tab, never on a server. The judge&rsquo;s imports are already in
+        scope, along with <code>make_list</code>/<code>read_list</code>,{" "}
+        <code>make_tree</code>/<code>read_tree</code>, <code>make_graph</code>/
+        <code>read_graph</code> and <code>mutate(obj, call)</code> for a problem solved in place.
       </p>
       <textarea
         className="prep-run-scratch"

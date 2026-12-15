@@ -117,10 +117,20 @@ Be honest about the current state — most of the suite is still to be written.
   (tabs to spaces, a tab inside a string untouched, never reflowing a line, idempotent), the
   one-check-per-line split, and the Run panel's millisecond formatting + "a bare call is not a
   check" tally.
+- **web/** — `src/lib/prep-checks.test.ts`: seeding the Run panel's pad from a problem's default
+  checks — reading the owner's single public method, renaming the authored call to it, and leaving
+  a design problem's own class (`Trie()`, `Codec()`) untouched.
+- **web/** — `npm run check:problem-checks` (`scripts/check-problem-checks.mjs`, not part of
+  `npm test`): compiles all 235 default checks in the Pyodide the browser uses, requiring each to
+  be a single Python *expression* — which is also what rules out a solution in disguise. With
+  `--references DIR` it runs every check against an answer key of reference solutions, the only
+  way to know an expected value is right; that key is deliberately not in this repository.
 - **web/** — `src/components/prep/solution-runner.test.tsx`: the in-browser run against a fake
   `PythonRunner` (each line sent as its own check, per-case pass/fail and runtime, a traceback
   shown as the code's failure rather than the app's, never running on mount, no solution ⇒
-  disabled, scratch pad kept per problem and surviving blocked site data).
+  disabled, scratch pad kept per problem and surviving blocked site data, arriving pre-filled with
+  the problem's checks renamed to the owner's method, and an edited or emptied pad winning over
+  them).
 - **web/** — `src/components/prep/solution-analysis.test.tsx`: the complexity panel (both
   complexities with reasoning, concerns under their own heading, a stale analysis kept on screen
   with a warning, no correctness verdict anywhere in it, one request at a time, 503 surfaced as

@@ -125,9 +125,16 @@ shows a failed save with a manual Save button, and never retries by itself. Note
 model or a paste contains can inject markup), with one click to the textarea.
 
 Under the editor the owner can **run** the solution: Pyodide in the same module worker as the
-repository task evaluates each check typed into the scratch pad on its own line, separately
-timed, and reports pass / fail / raised with its own runtime (`lib/pyodide/harness.py`
-`run_script`, `components/prep/solution-runner`). Nothing is sent to Rails and nothing is graded.
+repository task evaluates each check in the scratch pad on its own line, separately timed, and
+reports pass / fail / raised with its own runtime (`lib/pyodide/harness.py` `run_script`,
+`components/prep/solution-runner`). The pad arrives already holding the problem's own default
+checks — the bank's `checks`, the calls a judge would run — so a solution can be verified
+without typing test cases; `lib/prep-checks` renames the call to whatever single public method
+the owner's solution defines, since NeetCode and LeetCode disagree on several names. A pad the
+owner has edited always wins, an emptied one included. `harness.py`'s preamble provides the
+judge's own plumbing (`make_list`/`read_list`, `make_tree`/`read_tree`, `make_graph`/`read_graph`,
+`mutate` for a problem solved in place) so every check stays a single expression. Nothing is sent
+to Rails and nothing is graded.
 Correctness here is the owner's own checks executing, which is why the complexity panel beside it
 (`components/prep/solution-analysis`, `POST /api/prep/problems/:slug/analysis`) never renders a
 correctness verdict: it reports time and space complexity, the reasoning, and concerns.
@@ -463,8 +470,9 @@ the original browser `Host` header.
   404 unknown slug, 422 bad status or text over 100 KB), `POST` (custom only) and `DELETE` (custom
   only; 422 for Blind 75), renders the Markdown export (`GET /api/prep/problems/report`,
   `bin/prep-problems`), and applies the all-or-nothing idempotent JSON import
-  (`bin/prep-problems-import PATH.json`, `{version: 1, problems: [...]}`). The list, the statuses
-  and the Markdown export involve no LLM.
+  (`bin/prep-problems-import PATH.json`, `{version: 1, problems: [...]}`). Each Blind 75 problem
+  also carries `checks`, the default calls the PWA seeds into its Run panel; a custom problem
+  gets `[]`. The list, the statuses and the Markdown export involve no LLM.
 - Owns the **complexity analysis** of a solution (`AssessmentPrep::SolutionAnalyzer`,
   `POST /api/prep/problems/:slug/analysis`): time and space complexity, the reasoning for each,
   the approach, and concerns, through `OpenrouterClient`. Big-O over arbitrary Python cannot be
