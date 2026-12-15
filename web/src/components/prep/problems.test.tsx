@@ -136,10 +136,16 @@ describe("Blind 75 checklist", () => {
 });
 
 describe("problem editor", () => {
+  // A problem that has notes opens them rendered, so editing them starts with one click.
+  async function openNotes() {
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    return screen.getByLabelText("Notes (Markdown)");
+  }
+
   it("autosaves notes and solution together after a pause, then shows Saved", async () => {
     renderAt("/prep/problems/two-sum");
 
-    const notes = await screen.findByLabelText("Notes (Markdown)");
+    const notes = await openNotes();
     expect(notes).toHaveValue("Use a dict of value to index.");
     const code = await screen.findByLabelText("Edit two-sum.py");
 
@@ -163,9 +169,20 @@ describe("problem editor", () => {
     ]);
   });
 
-  it("renders a notes preview", async () => {
+  it("opens notes rendered, and toggles to the textarea and back", async () => {
     renderAt("/prep/problems/two-sum");
-    fireEvent.click(await screen.findByRole("button", { name: "Preview" }));
+
+    expect(await screen.findByText("Use a dict of value to index.")).toHaveClass(
+      "repo-rich-para",
+    );
+    expect(screen.queryByLabelText("Notes (Markdown)")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText("Notes (Markdown)")).toHaveValue(
+      "Use a dict of value to index.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
     expect(screen.getByText("Use a dict of value to index.")).toHaveClass("repo-rich-para");
   });
 
@@ -185,9 +202,7 @@ describe("problem editor", () => {
     );
     renderAt("/prep/problems/two-sum");
 
-    fireEvent.change(await screen.findByLabelText("Notes (Markdown)"), {
-      target: { value: "draft" },
-    });
+    fireEvent.change(await openNotes(), { target: { value: "draft" } });
     expect(await screen.findByText("Not saved", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Save failed");
     await delay(1800);
@@ -212,7 +227,7 @@ describe("problem editor", () => {
 
   it("does not offer delete for a Blind 75 problem", async () => {
     renderAt("/prep/problems/two-sum");
-    await screen.findByLabelText("Notes (Markdown)");
+    await openNotes();
     expect(screen.queryByRole("button", { name: "Delete this problem" })).toBeNull();
     expect(screen.queryByLabelText("Problem name")).toBeNull();
   });

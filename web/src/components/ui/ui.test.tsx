@@ -62,11 +62,16 @@ describe("vendored UI primitives", () => {
     };
     expect(Object.keys(pkg.dependencies).sort()).toEqual(
       // UI-06 adds lucide-react; UI-07 adds command/Radix, UI-08 adds vaul, and UI-09 adds Calendar.
-      // The assessment-prep repository task adds CodeMirror (lazy-loaded with that screen only).
+      // The assessment-prep repository task adds CodeMirror (lazy-loaded with that screen only);
+      // the checklist's editor adds its commands/language/highlight packages for Tab indentation
+      // and the app-token syntax theme.
       [
+        "@codemirror/commands",
         "@codemirror/lang-python",
+        "@codemirror/language",
         "@codemirror/state",
         "@codemirror/view",
+        "@lezer/highlight",
         "codemirror",
         "@tanstack/react-query",
         "@tanstack/react-table",

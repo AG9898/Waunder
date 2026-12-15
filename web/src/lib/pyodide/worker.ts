@@ -5,7 +5,10 @@
  * first run and is then served from the browser's HTTP cache.
  *
  * Protocol: `{type: "init"}` → `{type: "ready"}` | `{type: "error"}`;
- * `{type: "run", id, files, hidden, target}` → `{type: "result", id, run}` | `{type: "error", id}`.
+ * `{type: "run", id, files, hidden, target}` → `{type: "result", id, run}` | `{type: "error", id}`;
+ * `{type: "exec", id, code, cases}` → `{type: "exec_result", id, run}` | `{type: "error", id}` —
+ * one standalone snippet plus a list of check expressions, for the checklist's Run button,
+ * with no workspace and no pytest.
  */
 import type { PyodideInterface } from "pyodide";
 
@@ -25,11 +28,13 @@ type WorkerRequest =
       files: Record<string, string>;
       hidden: Record<string, string>;
       target: "visible" | "hidden";
-    };
+    }
+  | { type: "exec"; id: number; code: string; cases: string[] };
 
 type WorkerResponse =
   | { type: "ready" }
   | { type: "result"; id: number; run: string }
+  | { type: "exec_result"; id: number; run: string }
   | { type: "error"; id?: number; message: string };
 
 const scope = self as unknown as WorkerScope;
@@ -75,6 +80,13 @@ scope.onmessage = (event) => {
         scope.postMessage({ type: "ready" });
         return;
       }
+      if (request.type === "exec") {
+        const run = py.runPython(
+          `run_script(${JSON.stringify(request.code)}, ${JSON.stringify(request.cases)})`,
+        ) as string;
+        scope.postMessage({ type: "exec_result", id: request.id, run });
+        return;
+      }
       writeWorkspace(py, request.files, request.hidden);
       const run = py.runPython(`run_tests(${JSON.stringify(request.target)})`) as string;
       scope.postMessage({ type: "result", id: request.id, run });
@@ -82,7 +94,7 @@ scope.onmessage = (event) => {
       const message = error instanceof Error ? error.message : String(error);
       scope.postMessage({
         type: "error",
-        id: request.type === "run" ? request.id : undefined,
+        id: request.type === "init" ? undefined : request.id,
         message,
       });
     }

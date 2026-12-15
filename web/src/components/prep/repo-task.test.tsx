@@ -59,6 +59,8 @@ function fakeRunner(): PythonRunner {
   return {
     warm: () => undefined,
     dispose: () => undefined,
+    // The repository task never runs a bare snippet; only the checklist's Run button does.
+    exec: () => Promise.reject(new Error("exec is not used by the repository task")),
     run: (_files, target, hidden = {}) => {
       runs.push({ target, hidden });
       return Promise.resolve(

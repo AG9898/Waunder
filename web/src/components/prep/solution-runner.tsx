@@ -1,0 +1,185 @@
+/**
+ * The checklist's Run button: executes the saved solution in Pyodide, in a worker, then
+ * evaluates each check the owner typed — one per line — against it, timing each separately.
+ * Nothing is sent to Rails and nothing is graded; this is the "does it compile, is it right on
+ * my cases, how long did it take" loop that otherwise means switching to LeetCode.
+ *
+ * A check that evaluates to exactly True passed and exactly False failed. Anything else is not
+ * a claim about correctness, so it is reported as the value it produced — which is how a bare
+ * `print(…)` or a bare call still works here.
+ *
+ * It takes a `PythonRunner` rather than making one so tests can substitute a fake: jsdom has
+ * no Worker. The scratch pad is kept in localStorage per problem, so leaving the screen and
+ * coming back does not cost the cases that were typed out.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import type { PythonRunner, ScriptRun } from "../../lib/pyodide/runner";
+import { createWorkerRunner } from "../../lib/pyodide/runner";
+import { caseTally, formatMs } from "../../lib/prep-run";
+import { scratchKey, splitCases } from "../../lib/python-format";
+
+type RunState =
+  | { phase: "idle" }
+  | { phase: "running" }
+  | { phase: "done"; run: ScriptRun }
+  | { phase: "failed"; message: string };
+
+const CASE_LABELS: Record<string, string> = {
+  passed: "Pass",
+  failed: "Fail",
+  error: "Error",
+  value: "→",
+};
+
+function readScratch(slug: string): string {
+  try {
+    return window.localStorage.getItem(scratchKey(slug)) ?? "";
+  } catch {
+    return ""; // A browser with site data blocked still gets a working, forgetful scratch pad.
+  }
+}
+
+export function SolutionRunner({
+  slug,
+  solution,
+  makeRunner = createWorkerRunner,
+}: {
+  slug: string;
+  solution: string;
+  makeRunner?: () => PythonRunner;
+}) {
+  const [scratch, setScratch] = useState(() => readScratch(slug));
+  const [state, setState] = useState<RunState>({ phase: "idle" });
+  const runner = useRef<PythonRunner | null>(null);
+
+  useEffect(() => {
+    const made = makeRunner();
+    runner.current = made;
+    return () => {
+      made.dispose();
+      runner.current = null;
+    };
+  }, [makeRunner]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(scratchKey(slug), scratch);
+    } catch {
+      // Nothing to do: the pad still works for this visit.
+    }
+  }, [slug, scratch]);
+
+  const run = useCallback(async () => {
+    const active = runner.current;
+    if (active === null) return;
+    setState({ phase: "running" });
+    // Python loads on the first run (~10 MB from its CDN, then the browser's cache), which is
+    // why the button says "Starting Python…" rather than appearing stuck.
+    try {
+      const result = await active.exec(solution, splitCases(scratch));
+      setState({ phase: "done", run: result });
+    } catch (error) {
+      setState({ phase: "failed", message: error instanceof Error ? error.message : String(error) });
+    }
+  }, [solution, scratch]);
+
+  const busy = state.phase === "running";
+
+  return (
+    <section className="prep-run">
+      <div className="prep-run-head">
+        <h2 className="prep-subhead" id="prep-run-label">
+          Run it
+        </h2>
+        <button
+          type="button"
+          className="repo-run"
+          disabled={busy || solution.trim() === ""}
+          onClick={() => void run()}
+        >
+          {busy ? "Running…" : "Run"}
+        </button>
+      </div>
+      <p className="prep-run-note">
+        One check per line, each timed on its own. A line that comes out <code>True</code>{" "}
+        passed. Runs in this tab, never on a server; <code>List</code>, <code>Counter</code>,{" "}
+        <code>ListNode</code> and <code>TreeNode</code> are already imported, as on the judge.
+      </p>
+      <textarea
+        className="prep-run-scratch"
+        aria-labelledby="prep-run-label"
+        rows={4}
+        spellCheck={false}
+        value={scratch}
+        placeholder={
+          "Solution().hasDuplicate([1, 2, 3, 1]) == True\nSolution().hasDuplicate([1, 2, 3]) == False"
+        }
+        onChange={(event) => setScratch(event.target.value)}
+      />
+      <RunOutput state={state} />
+    </section>
+  );
+}
+
+function RunOutput({ state }: { state: RunState }) {
+  if (state.phase === "idle") return null;
+  if (state.phase === "running") {
+    return (
+      <p className="prep-run-status" aria-live="polite">
+        Starting Python and running your code…
+      </p>
+    );
+  }
+  if (state.phase === "failed") {
+    return (
+      <p className="prep-error" role="alert">
+        {state.message}
+      </p>
+    );
+  }
+
+  const { ok, output, error, duration_ms: ms, cases } = state.run;
+  const { checks, passed } = caseTally(cases);
+
+  return (
+    <div className="prep-run-result" aria-live="polite">
+      <p className={`prep-run-status prep-run-status--${ok ? "ok" : "error"}`}>
+        {error !== ""
+          ? "Your code raised an error"
+          : checks === 0
+            ? `Ran in ${ms} ms — add a check above to test it`
+            : `${passed}/${checks} checks passed in ${ms} ms`}
+      </p>
+      {cases.length > 0 ? (
+        <ol className="prep-cases">
+          {cases.map((item, index) => (
+            <li key={index} className={`prep-case prep-case--${item.outcome}`}>
+              <code className="prep-case-source">{item.source}</code>
+              <span className="prep-case-mark">{CASE_LABELS[item.outcome] ?? item.outcome}</span>
+              <span className="prep-case-ms">{formatMs(item.ms)}</span>
+              {item.detail !== "" ? (
+                <span className="prep-case-detail">{item.detail}</span>
+              ) : null}
+              {item.output !== "" ? (
+                <pre className="prep-case-output">
+                  <code>{item.output.trimEnd()}</code>
+                </pre>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {output !== "" && cases.length === 0 ? (
+        <pre className="repo-code prep-run-output">
+          <code>{output}</code>
+        </pre>
+      ) : null}
+      {error !== "" ? (
+        <pre className="repo-code prep-run-error">
+          <code>{error}</code>
+        </pre>
+      ) : null}
+    </div>
+  );
+}

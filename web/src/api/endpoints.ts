@@ -45,6 +45,7 @@ import {
   PrepOverviewEnvelopeSchema,
   PrepProblemEnvelopeSchema,
   PrepProblemsSchema,
+  PrepSyncSchema,
   PrepReportEnvelopeSchema,
   RepoTaskAssistantReplySchema,
   ProfileEnvelopeSchema,
@@ -77,6 +78,7 @@ import type {
   PrepProblem,
   PrepProblemEdit,
   PrepProblems,
+  PrepSync,
   RepoTaskAssistantReply,
   Profile,
   ProfileEdit,
@@ -781,6 +783,40 @@ export async function updatePrepProblem(
     `/api/prep/problems/${problemSlug(slug)}`,
     PrepProblemEnvelopeSchema,
     { ...options, json: { problem: edit } },
+  );
+  return problem;
+}
+
+/**
+ * `POST /api/prep/problems/sync` — the owner's GitHub solutions repository. "push" writes the
+ * solutions written here (optionally just one) under `waunder/`; "pull" imports NeetCode's own
+ * submissions into problems with no solution here yet. Rails decides what actually changes;
+ * both directions are idempotent, so pressing the button twice is harmless.
+ */
+export function syncPrepProblems(
+  input: { direction: "push" | "pull"; slug?: string },
+  options: ApiRequestOptions = {},
+): Promise<PrepSync> {
+  return apiSend("POST", "/api/prep/problems/sync", PrepSyncSchema, {
+    ...options,
+    json: { sync: input },
+  });
+}
+
+/**
+ * `POST /api/prep/problems/:slug/analysis` — time and space complexity, the reasoning behind
+ * them, and any concerns, for the solution Rails has saved. Rails caches the result on the
+ * problem, so this is only sent when the owner asks for a fresh one.
+ */
+export async function analysePrepProblem(
+  slug: string,
+  options: ApiRequestOptions = {},
+): Promise<PrepProblem> {
+  const { problem } = await apiSend(
+    "POST",
+    `/api/prep/problems/${problemSlug(slug)}/analysis`,
+    PrepProblemEnvelopeSchema,
+    options,
   );
   return problem;
 }

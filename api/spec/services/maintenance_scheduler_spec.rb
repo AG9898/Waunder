@@ -11,6 +11,7 @@ RSpec.describe MaintenanceScheduler do
     keys = %w[
       MAINTENANCE_TIME_ZONE MAINTENANCE_TICK_SECONDS MAINTENANCE_SCHEDULER_ENABLED
       MAINTENANCE_HOUR_DAILY_DIGEST MAINTENANCE_HOUR_EXPIRE_STALE_JOB_POSTS
+      MAINTENANCE_HOUR_NEETCODE_SYNC
     ]
     original = keys.index_with { |key| ENV[key] }
     example.run
@@ -23,10 +24,10 @@ RSpec.describe MaintenanceScheduler do
       expect(ScheduledTask.count).to eq(0)
     end
 
-    it "fires the 4am sweep but not the 8am digest at 05:00" do
+    it "fires the 4am sweep and the 5am GitHub sync, but not the 8am digest, at 05:00" do
       expect do
         expect(described_class.run_due!(now: pacific("2026-12-02 05:00:00")))
-          .to eq(%w[expire_stale_job_posts])
+          .to eq(%w[expire_stale_job_posts neetcode_sync])
       end.to have_enqueued_job(ExpireStaleJobPostsJob)
 
       expect(ScheduledTask.last_run_at("daily_digest")).to be_nil
@@ -35,7 +36,7 @@ RSpec.describe MaintenanceScheduler do
     it "fires both once the day's later window has opened" do
       fired = described_class.run_due!(now: pacific("2026-12-02 08:00:00"))
 
-      expect(fired).to eq(%w[expire_stale_job_posts daily_digest])
+      expect(fired).to eq(%w[expire_stale_job_posts daily_digest neetcode_sync])
     end
 
     it "does not fire a task twice in one day" do
@@ -49,7 +50,7 @@ RSpec.describe MaintenanceScheduler do
       described_class.run_due!(now: pacific("2026-12-02 08:05:00"))
 
       expect(described_class.run_due!(now: pacific("2026-12-03 08:05:00")))
-        .to eq(%w[expire_stale_job_posts daily_digest])
+        .to eq(%w[expire_stale_job_posts daily_digest neetcode_sync])
     end
 
     it "catches up a single run after a day of downtime rather than replaying windows" do
@@ -57,13 +58,13 @@ RSpec.describe MaintenanceScheduler do
 
       # Three days later, one tick: each task runs once, not once per missed day.
       expect(described_class.run_due!(now: pacific("2026-12-02 14:00:00")))
-        .to eq(%w[expire_stale_job_posts daily_digest])
+        .to eq(%w[expire_stale_job_posts daily_digest neetcode_sync])
       expect(described_class.run_due!(now: pacific("2026-12-02 14:05:00"))).to be_empty
     end
 
     it "runs a forced pass after the day's windows and consumes the rest of the day" do
       expect(described_class.run_due!(now: pacific("2026-12-02 13:00:00"), force: true))
-        .to eq(%w[expire_stale_job_posts daily_digest])
+        .to eq(%w[expire_stale_job_posts daily_digest neetcode_sync])
 
       expect(described_class.run_due!(now: pacific("2026-12-02 23:00:00"))).to be_empty
       expect(described_class.run_due!(now: pacific("2026-12-03 09:00:00"))).not_to be_empty
@@ -76,12 +77,13 @@ RSpec.describe MaintenanceScheduler do
       described_class.run_due!(now: pacific("2026-12-02 01:00:00"), force: true)
 
       expect(described_class.run_due!(now: pacific("2026-12-02 09:00:00")))
-        .to eq(%w[expire_stale_job_posts daily_digest])
+        .to eq(%w[expire_stale_job_posts daily_digest neetcode_sync])
     end
 
     it "performs inline instead of enqueuing when asked" do
       expect(DailyDigestJob).to receive(:perform_now).once
       expect(ExpireStaleJobPostsJob).to receive(:perform_now).once
+      expect(SyncNeetcodeSolutionsJob).to receive(:perform_now).once
 
       expect do
         described_class.run_due!(now: pacific("2026-12-02 09:00:00"), inline: true)
@@ -90,11 +92,14 @@ RSpec.describe MaintenanceScheduler do
 
     it "honours a per-task hour override" do
       ENV["MAINTENANCE_HOUR_DAILY_DIGEST"] = "19"
+      ENV["MAINTENANCE_HOUR_NEETCODE_SYNC"] = "22"
 
       expect(described_class.run_due!(now: pacific("2026-12-02 09:00:00")))
         .to eq(%w[expire_stale_job_posts])
       expect(described_class.run_due!(now: pacific("2026-12-02 19:00:00")))
         .to eq(%w[daily_digest])
+      expect(described_class.run_due!(now: pacific("2026-12-02 22:00:00")))
+        .to eq(%w[neetcode_sync])
     end
   end
 

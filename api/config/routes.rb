@@ -40,8 +40,14 @@ Rails.application.routes.draw do
     get "prep", to: "prep#show"
     # Coding-practice checklist (Blind 75 + owner-added problems).
     get "prep/problems/report", to: "prep_problems#report"
+    # Two-way sync with the owner's GitHub solutions repo. Declared before the
+    # :slug resource below, which would otherwise swallow "sync" as a slug.
+    post "prep/problems/sync", to: "prep_problems#sync"
     resources :prep_problems, path: "prep/problems", param: :slug, only: %i[index create update destroy],
-                              constraints: { slug: /[a-z0-9]+(?:-[a-z0-9]+)*/ }, format: false
+                              constraints: { slug: /[a-z0-9]+(?:-[a-z0-9]+)*/ }, format: false do
+      # Complexity + reasoning for the saved solution (AssessmentPrep::SolutionAnalyzer).
+      post :analysis, on: :member
+    end
     resources :prep_attempts, path: "prep/attempts", only: %i[create show update] do
       post :submit, on: :member
       post :grade, on: :member

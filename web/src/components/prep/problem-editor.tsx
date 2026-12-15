@@ -18,13 +18,21 @@ import {
   PROBLEM_DIFFICULTY_LABELS,
   findProblem,
 } from "../../lib/prep-problems";
+import { needsTidy, tidyPython } from "../../lib/python-format";
 import { AppChrome } from "../app-chrome";
 import { LoadError, Loading } from "../load-state";
+import { GithubSync } from "./github-sync";
+import { SolutionAnalysis } from "./solution-analysis";
 import { CustomFields, NotesField, StatusField, type ProblemFields } from "./problem-fields";
 import { ProblemLinks } from "./problems";
 
 const CodeEditor = lazy(() =>
   import("./code-editor").then((module) => ({ default: module.CodeEditor })),
+);
+// Pyodide and its worker are only pulled in when a problem screen is open, never on the
+// checklist, and the worker itself only loads Python on the first Run.
+const SolutionRunner = lazy(() =>
+  import("./solution-runner").then((module) => ({ default: module.SolutionRunner })),
 );
 
 type SaveState = "saved" | "unsaved" | "saving" | "error";
@@ -194,7 +202,17 @@ function ProblemEditor({ problem }: { problem: PrepProblem }) {
       {custom ? <CustomFields fields={fields} onChange={update} /> : null}
       <NotesField value={fields.notes} onChange={(notes) => update({ notes })} />
       <section className="prep-problem-code">
-        <h2 className="prep-subhead">Solution (Python)</h2>
+        <div className="prep-problem-notes-head">
+          <h2 className="prep-subhead">Solution (Python)</h2>
+          <button
+            type="button"
+            disabled={!needsTidy(fields.solution)}
+            title="Tabs to spaces, trailing whitespace and stray blank lines. Nothing is rewritten."
+            onClick={() => update({ solution: tidyPython(latest.current.solution) })}
+          >
+            Tidy
+          </button>
+        </div>
         <Suspense fallback={<Loading />}>
           <CodeEditor
             path={`${problem.slug}.py`}
@@ -205,6 +223,22 @@ function ProblemEditor({ problem }: { problem: PrepProblem }) {
           />
         </Suspense>
       </section>
+      <Suspense fallback={<Loading />}>
+        <SolutionRunner slug={problem.slug} solution={fields.solution} />
+      </Suspense>
+      <SolutionAnalysis
+        slug={problem.slug}
+        analysis={problem.analysis}
+        hasSolution={fields.solution.trim() !== ""}
+      />
+      <GithubSync
+        slug={problem.slug}
+        blockedReason={
+          saveState === "saved"
+            ? ""
+            : "GitHub gets the saved copy, so this waits until your edit has been saved."
+        }
+      />
       {custom ? (
         <div className="prep-actions prep-problem-delete">
           {armed ? (

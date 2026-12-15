@@ -935,6 +935,20 @@ export const PrepReportEnvelopeSchema = z.object({ report: goString });
  * `updated_at` is `null` until a problem is first saved; a Blind 75 problem has LeetCode and
  * NeetCode links, a custom one only its own optional `url`.
  */
+/** Complexity, reasoning and concerns for one solution (AssessmentPrep::SolutionAnalyzer). */
+export const PrepAnalysisSchema = z.object({
+  time_complexity: goString,
+  space_complexity: goString,
+  time_reasoning: goString,
+  space_reasoning: goString,
+  approach: goString,
+  concerns: goArray(z.string()),
+  analyzed_at: goString,
+  /** True when the solution has changed since this was written. */
+  stale: z.boolean().nullish().transform((v) => v ?? false),
+});
+export type PrepAnalysis = z.infer<typeof PrepAnalysisSchema>;
+
 export const PrepProblemSchema = z.object({
   slug: goString,
   source: goString,
@@ -947,6 +961,7 @@ export const PrepProblemSchema = z.object({
   status: goString,
   notes: goString,
   solution: goString,
+  analysis: PrepAnalysisSchema.nullish().transform((v) => v ?? null),
   updated_at: nullableString,
 });
 export type PrepProblem = z.infer<typeof PrepProblemSchema>;
@@ -967,6 +982,15 @@ export const PrepProblemsSchema = z.object({
 });
 export type PrepProblems = z.infer<typeof PrepProblemsSchema>;
 export const PrepProblemEnvelopeSchema = z.object({ problem: goStruct(PrepProblemSchema) });
+
+/** `POST /api/prep/problems/sync` — what each problem did in one GitHub sync. */
+export const PrepSyncSchema = z.object({
+  direction: goString,
+  repo: goString,
+  counts: z.record(z.string(), z.number()).nullish().transform((v) => v ?? {}),
+  problems: goArray(z.object({ slug: goString, action: goString, detail: goString })),
+});
+export type PrepSync = z.infer<typeof PrepSyncSchema>;
 
 /** What the client may send for a problem; custom-only fields are ignored for a Blind 75 one. */
 export interface PrepProblemEdit {

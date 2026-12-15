@@ -53,8 +53,16 @@ module AssessmentPrep
         "status" => row&.status || "not_started",
         "notes" => row&.notes.to_s,
         "solution" => row&.solution.to_s,
+        "analysis" => analysis_for(row),
         "updated_at" => row&.updated_at&.iso8601
       }
+    end
+
+    # The cached complexity analysis, flagged when the solution has moved on since.
+    def analysis_for(row)
+      return nil if row.nil? || row.analysis.blank?
+
+      row.analysis.merge("stale" => SolutionAnalyzer.stale?(row))
     end
 
     def present_custom(row)
@@ -70,6 +78,7 @@ module AssessmentPrep
         "status" => row.status,
         "notes" => row.notes,
         "solution" => row.solution,
+        "analysis" => analysis_for(row),
         "updated_at" => row.updated_at&.iso8601
       }
     end

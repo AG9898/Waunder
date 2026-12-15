@@ -82,7 +82,9 @@ Be honest about the current state — most of the suite is still to be written.
   `src/lib/repo-task.test.ts`.
 - **api/** — coding-practice checklist: `spec/requests/api/prep_problems_spec.rb` (auth gating,
   the merged payload, Blind 75 upsert keeping unsent fields, 404/422 paths incl. the 100 KB cap,
-  custom create/edit/delete with slug dedupe, the Markdown report), `spec/models/prep_problem_note_spec.rb`
+  custom create/edit/delete with slug dedupe, the Markdown report, the GitHub sync endpoint's two
+  directions + unconfigured-token 503 + GitHub-failure 502 + "sync is never a slug", and the
+  analysis endpoint's cache, stale flag and skip/failure messages), `spec/models/prep_problem_note_spec.rb`
   (bank-slug and custom-title validation, check constraints, slug generation),
   `spec/services/assessment_prep/problems_spec.rb` (summary counts, Markdown export, idempotent
   all-or-nothing import), `bank_spec.rb` (the real `blind75.yml`: 75 unique slugs, NeetCode
@@ -91,8 +93,41 @@ Be honest about the current state — most of the suite is still to be written.
   runs without a transaction because the executables write through their own connection).
 - **web/** — `src/components/prep/problems.test.tsx`: the checklist (progress, category order,
   links, difficulty pill, status PATCH + refetch, a failed status write not retried), the problem
-  editor (debounced autosave of notes + solution, preview, failed autosave with a manual Save and
-  no automatic retry, custom-problem delete, no delete for Blind 75), and adding a problem.
+  editor (debounced autosave of notes + solution, notes opening rendered and toggling to the
+  textarea, failed autosave with a manual Save and no automatic retry, custom-problem delete, no
+  delete for Blind 75), and adding a problem.
+- **api/** — the GitHub solutions sync: `spec/services/github_contents_client_spec.rb` (recursive
+  tree read, per-segment path escaping for `Data Structures & Algorithms`, unauthenticated read,
+  base64 write quoting the blob it replaces, `NotFoundError` vs `RequestError`, no-token refusal
+  before any request, and `.blob_sha` against Git's own object ids — all through an injected fake
+  transport, no live calls), `spec/services/neetcode_sync_spec.rb` (highest submission imported,
+  never overwriting a solution written in the app, non-submission paths ignored, one file per
+  problem under `waunder/` and never inside NeetCode's directory, no commit when the bytes already
+  match, per-problem failure isolation), and `spec/jobs/sync_neetcode_solutions_job_spec.rb`
+  (no-op without a token, push-only, a GitHub failure swallowed so the schedule survives).
+- **api/** — `spec/services/assessment_prep/solution_analyzer_spec.rb`: the complexity analysis
+  against a fake OpenRouter client — caching on the row, the prompt carrying the title and
+  forbidding a correctness verdict, unknown/ill-typed keys normalised away, skips for no solution
+  / too long / no API key, a failure cached nowhere, and `stale?` ignoring surrounding whitespace.
+- **web/** — `src/lib/markdown.test.ts`: the notes/assistant Markdown parser (a real note's
+  headings and bullets, fenced blocks kept whole, nested and ordered lists, quotes, rules,
+  underscores inside identifiers left alone, bare URLs linked without trailing punctuation, and
+  `javascript:`/`data:` hrefs refused into literal text).
+- **web/** — `src/lib/python-format.test.ts` and `src/lib/prep-run.test.ts`: the editor's tidy
+  (tabs to spaces, a tab inside a string untouched, never reflowing a line, idempotent), the
+  one-check-per-line split, and the Run panel's millisecond formatting + "a bare call is not a
+  check" tally.
+- **web/** — `src/components/prep/solution-runner.test.tsx`: the in-browser run against a fake
+  `PythonRunner` (each line sent as its own check, per-case pass/fail and runtime, a traceback
+  shown as the code's failure rather than the app's, never running on mount, no solution ⇒
+  disabled, scratch pad kept per problem and surviving blocked site data).
+- **web/** — `src/components/prep/solution-analysis.test.tsx`: the complexity panel (both
+  complexities with reasoning, concerns under their own heading, a stale analysis kept on screen
+  with a warning, no correctness verdict anywhere in it, one request at a time, 503 surfaced as
+  the key that needs setting).
+- **web/** — `src/components/prep/github-sync.test.tsx`: the Push/Import controls (one problem vs
+  all, the pull direction, push held while an edit is in flight, both buttons disabled mid-sync,
+  and an unconfigured token shown once with no retry).
 - **web/** — `src/components/prep/prep.test.tsx`: the overview, starting an attempt, the
   forward-only runner (autosave PATCH, rank default order submitted, no keys before submit), and
   the review (verdict, flags, coaching, per-item key vs. answer, Markdown copy).

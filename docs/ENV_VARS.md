@@ -49,6 +49,10 @@ If any other doc mentions a variable, it should link here rather than restate it
 | `MAINTENANCE_HOUR_DAILY_DIGEST` | No | `8` | Target hour (0–23, in `MAINTENANCE_TIME_ZONE`) for the `DailyDigestJob` web-push digest. | `api` runtime |
 | `RESEND_WEBHOOK_SECRET` | Conditional | none | Svix signing secret that validates Resend inbound (`email.received`) webhook signatures at `POST /webhooks/resend/inbound`; required for email ingestion (RESOLVED-13). | `api` runtime (secret) |
 | `RESEND_API_KEY` | Conditional | none | Resend account API key used by `ResendInboundClient` to fetch the **body** of a received email (`GET /emails/receiving/{email_id}`). The `email.received` webhook delivers only metadata — no text/html — so without this key `ParseInboundEmailJob` has no body to parse and every alert dead-ends. | `api` runtime (secret) |
+| `GITHUB_TOKEN` | Conditional | none | Fine-grained GitHub token with **Contents: read and write** on the solutions repository only, used by `GithubContentsClient` to push practice solutions to `waunder/<category>/<slug>.py`. Reads (importing NeetCode's submissions) work without it because the repository is public; only writes need it, so an unset token degrades the feature to pull-only rather than breaking it. `SyncNeetcodeSolutionsJob` logs a skip and does nothing. | `api` runtime (secret) |
+| `NEETCODE_REPO` | No | `AG9898/neetcode-submissions` | `owner/name` of the solutions repository the checklist syncs with. | `api` runtime |
+| `NEETCODE_REPO_BRANCH` | No | `main` | Branch `GithubContentsClient` reads and writes. | `api` runtime |
+| `MAINTENANCE_HOUR_NEETCODE_SYNC` | No | `5` | Target hour (0–23, in `MAINTENANCE_TIME_ZONE`) for the daily GitHub solutions push. | `api` runtime |
 | `RESEND_INBOUND_DOMAIN` | Conditional | none | The Resend-verified receiving domain that forwarded job alerts are sent to (reference/config; e.g. `adenguo.com`). | `api` runtime |
 | `VAPID_PUBLIC_KEY` | Conditional | none | Web Push VAPID public key. **Public by design** — exposed to the browser at `GET /api/push/vapid_public_key`, which the web client reads at subscribe time. Only `api` reads it; the `web` service does not need it. | `api` runtime |
 | `VAPID_PRIVATE_KEY` | Conditional | none | Web Push VAPID private key; signs push messages. | `api` runtime (secret) |
@@ -123,6 +127,10 @@ There is no staging environment — only Local dev and Production (Railway).
 | `JOB_TRIAGE_AUTO_SCORE_DAILY_LIMIT` | Optional | Optional |
 | `RESEND_WEBHOOK_SECRET` | Conditional | Conditional |
 | `RESEND_API_KEY` | Conditional | Conditional |
+| `GITHUB_TOKEN` | Optional (pull-only without it) | Conditional |
+| `NEETCODE_REPO` | Optional | Optional |
+| `NEETCODE_REPO_BRANCH` | Optional | Optional |
+| `MAINTENANCE_HOUR_NEETCODE_SYNC` | Optional | Optional |
 | `RESEND_INBOUND_DOMAIN` | Conditional | Conditional |
 | `VAPID_PUBLIC_KEY` | Conditional | Conditional |
 | `VAPID_PRIVATE_KEY` | Conditional | Conditional |

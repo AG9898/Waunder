@@ -12,7 +12,7 @@ class PrepProblemNote < ApplicationRecord
   MAX_URL = 2000
   MAX_CATEGORY = 100
   # Path segments the PWA and the API use next to /prep/problems/:slug.
-  RESERVED_SLUGS = %w[new report].freeze
+  RESERVED_SLUGS = %w[new report sync].freeze
 
   before_validation :blank_optional_fields_to_nil
 

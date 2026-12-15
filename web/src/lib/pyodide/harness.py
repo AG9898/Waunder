@@ -79,3 +79,140 @@ def run_tests(target):
             seen.add(test["nodeid"])
             tests.append(test)
     return json.dumps({"exit_code": int(code), "tests": tests, "output": buffer.getvalue()[-30000:]})
+
+
+# --- Scratch runs (the Blind 75 solution editor) -------------------------------------------
+#
+# run_script() is the checklist's "Run" button: it executes one standalone snippet -- the
+# owner's solution plus whatever they typed in the scratch pad -- and reports what it printed
+# and how it failed. Unlike run_tests() there is no workspace and no pytest; the snippet is
+# compiled first so a syntax error is reported as such before anything executes, which is the
+# "does this even compile" half of the button.
+SCRIPT_NAME = "solution.py"
+MAX_OUTPUT = 20000
+
+# What an online judge has already imported for you. It runs into the snippet's namespace as a
+# separate unit rather than being prepended to the source, so a traceback still points at the
+# line the owner actually wrote.
+SCRATCH_PREAMBLE = """
+from typing import *
+import bisect, collections, functools, heapq, itertools, math, random, re, string
+from collections import Counter, defaultdict, deque, OrderedDict
+from functools import cache, lru_cache
+from heapq import heapify, heappop, heappush
+
+
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val, self.next = val, next
+
+    def __repr__(self):
+        out, seen, node = [], set(), self
+        while node is not None and id(node) not in seen:
+            seen.add(id(node))
+            out.append(repr(node.val))
+            node = node.next
+        return " -> ".join(out) + (" -> ..." if node is not None else "")
+
+
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val, self.left, self.right = val, left, right
+
+    def __repr__(self):
+        return f"TreeNode({self.val!r})"
+"""
+
+
+def _eval_cases(namespace, cases, buffer):
+    """Evaluate each check line on its own, timed, and judge it the way a judge would.
+
+    A line that evaluates to exactly True passed and one that evaluates to exactly False
+    failed; anything else is not a claim about correctness, so it is reported as the value it
+    produced (that is how `print(...)` and a bare call still work here). Each line is timed on
+    its own with perf_counter, which is what makes the per-case runtime meaningful -- Pyodide
+    has no process clock to borrow.
+    """
+    import time
+    import traceback
+
+    results = []
+    for source in cases:
+        started = time.perf_counter()
+        before = buffer.tell()
+        try:
+            value = eval(compile(source, SCRIPT_NAME, "eval"), namespace)
+            outcome = "passed" if value is True else "failed" if value is False else "value"
+            detail = "" if value is True else repr(value)
+        except BaseException as exc:  # noqa: BLE001 - a raising case is a failing case
+            outcome = "error"
+            detail = "".join(traceback.format_exception_only(type(exc), exc)).strip()
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        buffer.seek(0, 2)
+        printed = buffer.getvalue()[before:]
+        results.append(
+            {
+                "source": source,
+                "outcome": outcome,
+                "detail": detail[:2000],
+                "output": printed[-2000:],
+                "ms": round(elapsed_ms, 3),
+            }
+        )
+    return results
+
+
+def run_script(code, cases=None):
+    import time
+    import traceback
+
+    buffer = io.StringIO()
+    stdout, stderr = sys.stdout, sys.stderr
+    error = ""
+    ok = True
+    started = time.monotonic()
+    try:
+        compiled = compile(code, SCRIPT_NAME, "exec")
+    except SyntaxError as exc:
+        # A syntax error has no traceback worth showing: the caret line is the whole story.
+        return json.dumps(
+            {
+                "ok": False,
+                "output": "",
+                "error": "".join(traceback.format_exception_only(type(exc), exc)).strip(),
+                "duration_ms": 0,
+                "cases": [],
+            }
+        )
+
+    namespace = {"__name__": "__main__", "__file__": SCRIPT_NAME}
+    exec(compile(SCRATCH_PREAMBLE, "<preamble>", "exec"), namespace)
+    results = []
+    sys.stdout = sys.stderr = buffer
+    try:
+        exec(compiled, namespace)
+        results = _eval_cases(namespace, cases or [], buffer)
+    except SystemExit:
+        pass
+    except BaseException as exc:  # noqa: BLE001 - the point is to report anything the code raises
+        ok = False
+        frames = traceback.extract_tb(exc.__traceback__)
+        # Drop this function's own frame so the first line the owner sees is their code.
+        shown = [f for f in frames if f.filename == SCRIPT_NAME] or frames[1:]
+        error = "".join(
+            ["Traceback (most recent call last):\n"]
+            + traceback.format_list(shown)
+            + traceback.format_exception_only(type(exc), exc)
+        ).rstrip()
+    finally:
+        sys.stdout, sys.stderr = stdout, stderr
+
+    return json.dumps(
+        {
+            "ok": ok and all(r["outcome"] != "error" for r in results),
+            "output": buffer.getvalue()[-MAX_OUTPUT:],
+            "error": error[-MAX_OUTPUT:],
+            "duration_ms": int((time.monotonic() - started) * 1000),
+            "cases": results,
+        }
+    )

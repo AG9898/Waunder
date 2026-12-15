@@ -47,7 +47,8 @@ class MaintenanceScheduler
 
   TASKS = [
     Task.new(name: "expire_stale_job_posts", job: "ExpireStaleJobPostsJob", default_hour: 4),
-    Task.new(name: "daily_digest", job: "DailyDigestJob", default_hour: 8)
+    Task.new(name: "daily_digest", job: "DailyDigestJob", default_hour: 8),
+    Task.new(name: "neetcode_sync", job: "SyncNeetcodeSolutionsJob", default_hour: 5)
   ].freeze
 
   class << self

@@ -13,9 +13,9 @@ RSpec.describe "bin/run-maintenance" do
     report = JSON.parse(stdout)
     expect(report).to include("time_zone", "tick_seconds", "scheduler_enabled")
     expect(report["schedule"].map { |task| task["name"] })
-      .to eq(%w[expire_stale_job_posts daily_digest])
+      .to eq(%w[expire_stale_job_posts daily_digest neetcode_sync])
     expect(report["schedule"].map { |task| task["job"] })
-      .to eq(%w[ExpireStaleJobPostsJob DailyDigestJob])
+      .to eq(%w[ExpireStaleJobPostsJob DailyDigestJob SyncNeetcodeSolutionsJob])
     expect(report).not_to have_key("fired")
     expect(ScheduledTask.count).to eq(0)
   end

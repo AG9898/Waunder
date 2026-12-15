@@ -1732,6 +1732,39 @@ re-rolled `screen.width/height` (2560×1440 → 1920×1080), `webGl:vendor` (nou
 webcam/speaker labels, so a stored session returning on "new hardware" reads as account sharing —
 Chromium reports the real machine identically every launch, which is what a logged-in session wants.
 
+### 2026-12-07 — Pinned apply profile works; IBM's idle timeout takes the sign-in with it
+The `playwright-apply` server's pinned `--user-data-dir` (AGENTS.md 2026-12-07 above) is confirmed in
+practice: one session established LinkedIn, Indeed, Glassdoor, amazon.jobs, Intact Workday and IBMid
+sign-ins and reused them across two scout passes and seven fills with zero authwalls, surviving a
+`browser.close()`, a hard process kill and a full machine reboot (237M profile, cookies intact).
+Clear `SingletonLock`/`SingletonCookie`/`SingletonSocket` after an unclean shutdown or Chrome will not
+relaunch. One caveat worth planning around: **IBM's careers flow (careers.ibm.com + IBMid) expires well
+under an hour of idle and takes the IBMid session with it, not just the wizard state** — so "agent fills,
+owner finishes one field later" fails twice over. Where a form has an owner-only field, get the value
+before the fill starts, not after.
+
+### 2026-12-07 — Enterprise ATS forms can have no tailoring surface at all
+Intact's Workday tenant and IBM's careers platform both have **no cover-letter upload, no "why are you
+interested", and no free-text field** (IBM's only textarea is conditional on a non-Canadian work-auth
+answer). On those forms the entire fit case reaches the employer through the résumé alone, so an agent
+must NOT hijack a structured field to pitch — note it and tell the owner to take the story to the
+recruiter instead. Related: Workday on `intactfc` allows **no guest apply** — "Apply Manually" lands on
+Create Account, and the tenant's own progress bar lists "Create Account/Sign In" as step 1 of 6, so
+neither "Autofill with Resume" nor "Apply With LinkedIn" (OAuth that still provisions an account) avoids
+it. Both platforms' ethnicity questions offer only nationality buckets with no Asian/East Asian option;
+choose prefer-not-to-answer rather than inventing a nationality, and prefer IBM's required
+day-and-month-of-birth field being answered from the owner's own standing answers.
+
+### 2026-12-07 — WSLg leaves a ghost Chrome window; the real one is still live
+After a frozen headed Chrome, `browser.close()` left a dead compositor surface painted on screen while
+the replacement window never raised, so the owner saw a "hung" browser and no new one. There was no
+process to kill: `ps` showed only the MCP server (node) plus the new Chrome tree. Diagnose with
+`xwininfo -root -children`, which names the live window and its geometry, and `xrandr`, which reveals a
+multi-monitor layout the window may have opened onto. `page.setViewportSize` does NOT resize the OS
+window, so it cannot force a repaint; tearing the whole Chrome tree down and relaunching does. Note
+`pgrep -f "<pattern>"` matches the running script's own command line and will kill its own shell — match
+on `/opt/google/chrome/chrome` and exclude `$$` instead.
+
 ### 2026-12-11 — Assessment-prep banks: YAML colons, a memoized bank, and api/.env's DATABASE_URL
 The prep banks in `api/config/assessment_prep/*.yml` are plain YAML, so an unquoted list item
 containing `": "` (e.g. `- rehearse this loop: run the tests`) parses as a one-key mapping, and the
@@ -1763,3 +1796,61 @@ the next run. Set `self.use_transactional_tests = false` and delete in an `aroun
 neetcode.io is a client-rendered SPA (every `/problems/<slug>` answers 200 with the same shell), so
 a NeetCode slug cannot be verified by fetching its page; the authoritative mapping is the `ncLink`
 field next to each problem in the site's `main.*.js` bundle (`blind75:!0` marks the list).
+
+### 2026-12-15 — One `g` regex + recursion is an OOM, not a wrong answer
+`lib/markdown.ts`'s inline scanner recurses into the content of every emphasis and link. Holding
+the scanner in a module-level `const … /g` made a nested call reset `lastIndex`, so the outer loop
+re-read text it had already consumed and the test run died with "Reached heap limit", 50 seconds
+in, pointing at the test file rather than the parser. Build the `RegExp` from a source string
+inside the function instead. Note `npx vitest run <file>` is the way to see it: the OOM kills the
+worker, and the pool reports it as `SIGABRT during started state`, which reads like a harness
+fault.
+
+### 2026-12-15 — Prep notes render through a hand-rolled parser, never HTML
+`components/prep/rich-text` used to show only paragraphs and fences, so a note written with `##`
+headings and `-` bullets came out as one wall of text (that is what the owner saw). It now renders
+`lib/markdown`'s block/inline tree as React elements — no `dangerouslySetInnerHTML`, so neither a
+note nor an assistant reply can inject markup and no sanitizer is needed. `safeHref` keeps
+`javascript:`/`data:` out, leaving the source visible as literal text. Keep it that way: swapping
+in a Markdown library that emits HTML would make the LLM-written repo-task replies an injection
+surface. Notes open rendered when there are any, and in the textarea when there are none.
+
+### 2026-12-15 — Pyodide's second mode: one snippet plus timed checks
+`harness.py` now has `run_script(code, cases)` beside `run_tests(target)`: it compiles first (so a
+syntax error is reported as one, with the owner's line numbers), exec's the solution, then `eval`s
+each check on its own with `perf_counter`. Two details that matter: the judge preamble
+(`typing`/`collections`/`ListNode`/`TreeNode`) is exec'd into the namespace as a **separate unit**
+rather than prepended to the source, or every traceback line number would be off by its length;
+and per-case stdout is sliced out of the shared buffer by offset (`buffer.tell()` before, slice
+after), since Pyodide has one stdout for the lot. `runner.ts`'s pending map now carries a parser
+per waiter so both protocols share one timeout/termination path.
+
+### 2026-12-15 — The two GitHub sync directions must not share a directory
+NeetCode's own integration writes `Data Structures & Algorithms/<nc-slug>/submission-N.py` on a
+schedule the app has no say in, so `NeetcodeSync` only ever **reads** that tree and writes under
+`waunder/<category>/<slug>.py`. Pull imports only into problems whose solution here is empty —
+otherwise a nightly job would replace a reworked solution with an older submission. Push compares
+`GithubContentsClient.blob_sha` (Git's own `sha1("blob <len>\0" + bytes)`, computed locally)
+against the SHA already in the tree, so an unchanged problem costs no request and no commit; that
+is what makes a daily job safe. Reads need no token (the repo is public), so only `write` raises
+`MissingTokenError` — an owner without `GITHUB_TOKEN` still gets the import half. Each path
+segment is escaped separately, because that directory name really does contain a space and an `&`.
+
+### 2026-12-15 — Complexity is the LLM half; correctness is the Pyodide half
+`AssessmentPrep::SolutionAnalyzer` asks OpenRouter for time/space complexity, reasoning and
+*concerns*, and is explicitly told not to claim the solution is correct — correctness comes from
+the owner's checks, which actually execute in the browser. Keep that split: a model's "looks
+right" rendered beside real test results makes the weaker signal look like the stronger one, and
+`solution-analysis.test.tsx` asserts no verdict word reaches the DOM. The result is cached in
+`prep_problem_notes.analysis` (jsonb) with a SHA-256 of the solution it read; a changed solution
+shows the old analysis with a `stale` flag rather than hiding it. `normalize` drops unknown keys
+and coerces types, so a model answering with a nested object cannot reach the column or the client.
+
+### 2026-12-15 — Adding anything to MaintenanceScheduler::TASKS breaks nine specs, correctly
+`spec/services/maintenance_scheduler_spec.rb` and `spec/bin/run_maintenance_spec.rb` assert the
+full fired-task list, so a new `Task.new(...)` fails them whatever hour you choose — that is the
+point, and the fix is to update the lists, not to pick a quiet hour. `web/` has the same shape of
+tripwire in three places: `src/api/endpoints.test.ts` pins the exported endpoint names,
+`src/components/ui/ui.test.tsx` pins `package.json`'s runtime dependency list, and the prep
+request spec pins the serialized key set. Expect to touch all of them when adding an endpoint, a
+dependency or a response field.

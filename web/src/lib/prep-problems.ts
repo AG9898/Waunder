@@ -3,7 +3,7 @@
  * (config/assessment_prep/blind75.yml), the statuses it accepts and the summary counts; these
  * only label them and find one problem in the payload.
  */
-import type { PrepProblem, PrepProblems } from "../api/schemas";
+import type { PrepProblem, PrepProblems, PrepSync } from "../api/schemas";
 
 /** The statuses `PrepProblemNote::STATUSES` accepts, in the order the select offers them. */
 export const PROBLEM_STATUSES = ["not_started", "attempted", "solved", "review"] as const;
@@ -22,6 +22,29 @@ export const PROBLEM_DIFFICULTY_LABELS: Record<string, string> = {
   medium: "Medium",
   hard: "Hard",
 };
+
+const SYNC_ACTION_LABELS: Record<string, string> = {
+  created: "added",
+  updated: "updated",
+  unchanged: "already up to date",
+  imported: "imported",
+  kept: "left alone (already written here)",
+  skipped: "skipped",
+  failed: "failed",
+};
+
+/** One sentence for what a GitHub sync did, from the per-problem actions Rails reported. */
+export function summarizeSync(result: PrepSync): string {
+  const parts = Object.entries(result.counts)
+    .filter(([, count]) => count > 0)
+    .map(([action, count]) => `${count} ${SYNC_ACTION_LABELS[action] ?? action}`);
+  if (parts.length === 0) {
+    return result.direction === "push"
+      ? "Nothing to push yet — write a solution first."
+      : "No submissions to import.";
+  }
+  return `${result.repo}: ${parts.join(", ")}.`;
+}
 
 export const PROBLEM_AUTOSAVE_MS = 1500;
 

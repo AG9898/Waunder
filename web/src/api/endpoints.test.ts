@@ -383,6 +383,10 @@ describe("endpoint functions", () => {
       "createPrepProblem",
       "updatePrepProblem",
       "deletePrepProblem",
+      // Two-way GitHub sync for the checklist; `github-sync.test.tsx` covers it.
+      "syncPrepProblems",
+      // Complexity + reasoning; `solution-analysis.test.tsx` covers it.
+      "analysePrepProblem",
     ];
 
     const exported = Object.entries(endpoints)

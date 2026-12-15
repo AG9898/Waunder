@@ -20,6 +20,7 @@ import {
 } from "../../lib/prep-problems";
 import { AppChrome } from "../app-chrome";
 import { LoadError, Loading } from "../load-state";
+import { GithubSync } from "./github-sync";
 
 export function PrepProblemsScreen() {
   const { data, error, isPending } = useQuery({
@@ -88,6 +89,7 @@ function ProblemsBody({ data }: { data: PrepProblems }) {
           Add a problem
         </Link>
       </div>
+      <GithubSync allowImport />
       {data.categories.map((category) => (
         <ProblemGroup key={category.name} name={category.name} problems={category.problems} />
       ))}

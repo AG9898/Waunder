@@ -120,7 +120,21 @@ The coding-practice checklist (`problems.tsx`, `problem-editor.tsx`, `problem-ne
 native `<details>` groups plus the owner's own problems, each with a status select that writes
 one `PATCH` per change. The problem editor (CodeMirror lazy-loaded, as in the repository task)
 autosaves status, notes and solution about 1.5 s after the last edit, sends one write at a time,
-shows a failed save with a manual Save button, and never retries by itself.
+shows a failed save with a manual Save button, and never retries by itself. Notes open rendered
+(`lib/markdown` → `components/prep/rich-text`, a React element tree — never HTML, so nothing a
+model or a paste contains can inject markup), with one click to the textarea.
+
+Under the editor the owner can **run** the solution: Pyodide in the same module worker as the
+repository task evaluates each check typed into the scratch pad on its own line, separately
+timed, and reports pass / fail / raised with its own runtime (`lib/pyodide/harness.py`
+`run_script`, `components/prep/solution-runner`). Nothing is sent to Rails and nothing is graded.
+Correctness here is the owner's own checks executing, which is why the complexity panel beside it
+(`components/prep/solution-analysis`, `POST /api/prep/problems/:slug/analysis`) never renders a
+correctness verdict: it reports time and space complexity, the reasoning, and concerns.
+
+Solutions also sync both ways with the owner's public GitHub solutions repository
+(`components/prep/github-sync` → `POST /api/prep/problems/sync`); see **GitHub solutions sync**
+below.
 
 The fourth step is the AI-assisted repository task (`repo-task-*.tsx`, lazy-loaded so CodeMirror
 stays out of the main bundle). The owner picks a scenario and opts in to an assistant mode before
@@ -449,7 +463,32 @@ the original browser `Host` header.
   404 unknown slug, 422 bad status or text over 100 KB), `POST` (custom only) and `DELETE` (custom
   only; 422 for Blind 75), renders the Markdown export (`GET /api/prep/problems/report`,
   `bin/prep-problems`), and applies the all-or-nothing idempotent JSON import
-  (`bin/prep-problems-import PATH.json`, `{version: 1, problems: [...]}`). No LLM is involved.
+  (`bin/prep-problems-import PATH.json`, `{version: 1, problems: [...]}`). The list, the statuses
+  and the Markdown export involve no LLM.
+- Owns the **complexity analysis** of a solution (`AssessmentPrep::SolutionAnalyzer`,
+  `POST /api/prep/problems/:slug/analysis`): time and space complexity, the reasoning for each,
+  the approach, and concerns, through `OpenrouterClient`. Big-O over arbitrary Python cannot be
+  decided by a script, which is why this half is an LLM call while the rest of the feature is
+  measured in the browser. The analyzer is told **not** to judge correctness — that comes from
+  the owner's checks, which actually execute — and the result is cached in
+  `prep_problem_notes.analysis` (jsonb), served with a `stale` flag once the solution's SHA-256
+  no longer matches. No key configured ⇒ 503 `analysis_unavailable`, never a crash.
+
+**GitHub solutions sync (`NeetcodeSync`, `GithubContentsClient`)**: two-way sync between the
+checklist and the owner's public solutions repository (`NEETCODE_REPO`, default
+`AG9898/neetcode-submissions`), over the GitHub Contents API with stdlib `Net::HTTP` behind an
+`http:` seam. The two directions own different directories on purpose: NeetCode's own integration
+writes `Data Structures & Algorithms/<neetcode-slug>/submission-N.py` on a schedule we do not
+control, so Waunder only ever **reads** that tree and **writes** under `waunder/<category>/<slug>.py`.
+Neither side can clobber the other. Pull imports the highest-numbered submission only into
+problems whose solution here is still empty (the app is where the owner edits; the repo is an
+archive). Push compares each file's Git blob SHA, computed locally, against the one already in the
+tree, so an unchanged problem costs no request and makes no commit — running the sync twice leaves
+the same repository. Reads work unauthenticated; only writes need `GITHUB_TOKEN`, so an owner
+without one still gets the pull half. `POST /api/prep/problems/sync` is the owner-driven trigger
+(the checklist's Push/Import buttons and one problem's Push), and `SyncNeetcodeSolutionsJob` is the
+daily push through `MaintenanceScheduler`; pull stays owner-driven, because it writes to problems
+in the app and should happen while the owner is looking at the result.
 
 ### worker (Node + Playwright)
 - Executes **only** approved, structured submit tasks handed off by Rails.
@@ -520,14 +559,14 @@ the original browser `Host` header.
 
 **Daily schedule (`MaintenanceScheduler`)**: production runs Active Job on a bounded in-process
 async adapter and does not start the Solid Queue supervisor, so `config/recurring.yml` is inert and
-nothing in it ever fires. The two daily jobs are driven instead by one thread inside Puma, started
+nothing in it ever fires. The daily jobs are driven instead by one thread inside Puma, started
 from `config/initializers/maintenance_scheduler.rb` when `MAINTENANCE_SCHEDULER_ENABLED` is `true`
 (set on the Railway `api` service). It wakes every `MAINTENANCE_TICK_SECONDS` (default 300) and
 enqueues each task on the first tick at or after its target hour, at most once per calendar day in
 `MAINTENANCE_TIME_ZONE` (default `America/Vancouver` — "8am" for a push notification means 8am where
 the phone is, and the old UTC schedule meant midnight there). Targets default to 04:00 for
-`ExpireStaleJobPostsJob` and 08:00 for `DailyDigestJob`, overridable per task with
-`MAINTENANCE_HOUR_<TASK_NAME>`.
+`ExpireStaleJobPostsJob`, 05:00 for `SyncNeetcodeSolutionsJob` (the GitHub solutions push) and
+08:00 for `DailyDigestJob`, overridable per task with `MAINTENANCE_HOUR_<TASK_NAME>`.
 
 Due-ness is claimed under a row lock in the `scheduled_tasks` table, which is the single record of
 when each task last fired. `GET /api/intake` still calls `MaintenanceScheduler.run_due!` as a

@@ -22,6 +22,27 @@ const TestRunSchema = z.object({
 export type TestOutcome = z.infer<typeof TestOutcomeSchema>;
 export type TestRun = z.infer<typeof TestRunSchema>;
 
+/** One check expression: how it was judged, what it produced and how long it took. */
+const ScriptCaseSchema = z.object({
+  source: z.string(),
+  /** passed | failed | error | value (not a true/false claim, e.g. a bare `print(...)`). */
+  outcome: z.string(),
+  detail: z.string().default(""),
+  output: z.string().default(""),
+  ms: z.number().default(0),
+});
+export type ScriptCase = z.infer<typeof ScriptCaseSchema>;
+
+/** What one standalone snippet printed, and how it failed. See harness.py `run_script`. */
+const ScriptRunSchema = z.object({
+  ok: z.boolean(),
+  output: z.string().default(""),
+  error: z.string().default(""),
+  duration_ms: z.number().default(0),
+  cases: z.array(ScriptCaseSchema).default([]),
+});
+export type ScriptRun = z.infer<typeof ScriptRunSchema>;
+
 export interface PythonRunner {
   /** Start loading Pyodide in the background. */
   warm(): void;
@@ -30,6 +51,11 @@ export interface PythonRunner {
     target: "visible" | "hidden",
     hidden?: Record<string, string>,
   ): Promise<TestRun>;
+  /**
+   * Run one standalone snippet, then evaluate each check expression against it, timed
+   * separately. The checklist's Run button; never used by the repository task.
+   */
+  exec(code: string, cases?: string[]): Promise<ScriptRun>;
   dispose(): void;
 }
 
@@ -41,7 +67,9 @@ export class RunnerStoppedError extends Error {
   }
 }
 
-type Pending = { resolve: (run: TestRun) => void; reject: (error: Error) => void };
+// A waiter carries its own parser, so the test protocol and the snippet protocol share one
+// request/timeout/termination path without either knowing about the other's payload.
+type Pending = { settle: (raw: string) => void; reject: (error: Error) => void };
 
 export function createWorkerRunner(timeoutMs = RUN_TIMEOUT_MS): PythonRunner {
   let worker: Worker | null = null;
@@ -72,10 +100,8 @@ export function createWorkerRunner(timeoutMs = RUN_TIMEOUT_MS): PythonRunner {
         const waiter = pending.get(id);
         if (!waiter) return;
         pending.delete(id);
-        if (data.type === "result") {
-          const parsed = TestRunSchema.safeParse(JSON.parse(String(data.run)));
-          if (parsed.success) waiter.resolve(parsed.data);
-          else waiter.reject(new Error("The test runner returned an unreadable result."));
+        if (data.type === "result" || data.type === "exec_result") {
+          waiter.settle(String(data.run));
         } else {
           waiter.reject(new Error(String(data.message)));
         }
@@ -113,38 +139,64 @@ export function createWorkerRunner(timeoutMs = RUN_TIMEOUT_MS): PythonRunner {
     }
   }
 
+  // One request, one timeout. A run that outlives the budget can only be stopped by
+  // terminating the worker, so the budget is also what guarantees a runaway loop ends.
+  async function request<T>(
+    schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } },
+    subject: string,
+    build: (id: number) => Record<string, unknown>,
+  ): Promise<T> {
+    await ready_();
+    const id = nextId++;
+    const active = worker;
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        if (!pending.has(id)) return;
+        pending.delete(id);
+        kill(new Error("The run timed out."));
+        reject(
+          new Error(
+            `${subject} ran for more than ${Math.round(timeoutMs / 1000)}s and was stopped (an infinite loop?).`,
+          ),
+        );
+      }, timeoutMs);
+      pending.set(id, {
+        settle: (raw) => {
+          clearTimeout(timer);
+          let parsed;
+          try {
+            parsed = schema.safeParse(JSON.parse(raw));
+          } catch {
+            parsed = { success: false as const };
+          }
+          if (parsed.success) resolve(parsed.data);
+          else reject(new Error("The Python runner returned an unreadable result."));
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
+      active?.postMessage(build(id));
+    });
+  }
+
   return {
     warm() {
       disposed = false;
       void start().catch(() => undefined);
     },
     async run(files, target, hidden = {}) {
-      await ready_();
-      const id = nextId++;
-      const active = worker;
-      return new Promise<TestRun>((resolve, reject) => {
-        const timer = setTimeout(() => {
-          if (!pending.has(id)) return;
-          pending.delete(id);
-          kill(new Error("The test run timed out."));
-          reject(
-            new Error(
-              `The tests ran for more than ${Math.round(timeoutMs / 1000)}s and were stopped (an infinite loop?).`,
-            ),
-          );
-        }, timeoutMs);
-        pending.set(id, {
-          resolve: (run) => {
-            clearTimeout(timer);
-            resolve(run);
-          },
-          reject: (error) => {
-            clearTimeout(timer);
-            reject(error);
-          },
-        });
-        active?.postMessage({ type: "run", id, files, hidden, target });
-      });
+      return request(TestRunSchema, "The test run", (id) => ({
+        type: "run",
+        id,
+        files,
+        hidden,
+        target,
+      }));
+    },
+    async exec(code, cases = []) {
+      return request(ScriptRunSchema, "Your code", (id) => ({ type: "exec", id, code, cases }));
     },
     dispose() {
       disposed = true;

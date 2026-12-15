@@ -107,7 +107,10 @@ export function NotesField({
   value: string;
   onChange: (notes: string) => void;
 }) {
-  const [preview, setPreview] = useState(false);
+  // Reading is the common case: notes are written once and re-read before every re-attempt,
+  // so a problem that has notes opens rendered, and editing is one click away. A problem with
+  // none opens in the textarea instead — there is nothing to preview and the owner came to type.
+  const [preview, setPreview] = useState(() => value.trim() !== "");
   return (
     <section className="prep-problem-notes">
       <div className="prep-problem-notes-head">
