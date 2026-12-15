@@ -190,8 +190,8 @@ describe("SolutionRunner", () => {
     );
   });
 
-  it("keeps what the owner typed over the defaults, an emptied pad included", () => {
-    window.localStorage.setItem(scratchKey("contains-duplicate"), "");
+  it("keeps what the owner typed over the defaults", () => {
+    window.localStorage.setItem(scratchKey("contains-duplicate"), "mine()\n");
     render(
       <SolutionRunner
         slug="contains-duplicate"
@@ -201,6 +201,39 @@ describe("SolutionRunner", () => {
       />,
     );
 
-    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByRole("textbox")).toHaveValue("mine()\n");
+  });
+
+  // Before defaults existed the pad persisted from an effect that also ran on mount, so every
+  // problem the owner had opened holds "". Those must not outrank the checks.
+  it("seeds over a blank saved pad, which is what the old build left behind", () => {
+    window.localStorage.setItem(scratchKey("contains-duplicate"), "");
+    render(
+      <SolutionRunner
+        slug="contains-duplicate"
+        solution={"class Solution:\n    def hasDuplicate(self, nums):\n        return False\n"}
+        checks={["Solution().hasDuplicate([1, 1]) == True"]}
+        makeRunner={idle()}
+      />,
+    );
+
+    expect(screen.getByRole("textbox")).toHaveValue("Solution().hasDuplicate([1, 1]) == True\n");
+  });
+
+  it("writes nothing until the owner edits, so an untouched visit leaves no blank behind", () => {
+    render(
+      <SolutionRunner
+        slug="two-sum"
+        solution={SOLUTION}
+        checks={["Solution().twoSum([2, 7], 9) == [0, 1]"]}
+        makeRunner={idle()}
+      />,
+    );
+
+    expect(window.localStorage.getItem(scratchKey("two-sum"))).toBeNull();
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "mine()" } });
+
+    expect(window.localStorage.getItem(scratchKey("two-sum"))).toBe("mine()");
   });
 });

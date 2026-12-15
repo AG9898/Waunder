@@ -46,6 +46,11 @@ RSpec.describe "Api prep problems", type: :request do
     expect(json["categories"].first["problems"].first.keys).to contain_exactly(
       "slug", "source", "title", "category", "difficulty", "leetcode_url", "neetcode_url", "checks", "url", "status", "notes", "solution", "analysis", "updated_at"
     )
+    # The PWA seeds its Run panel from these, so an empty list is a broken feature, not a
+    # tidy default — assert the values reach the client, not just that the key exists.
+    first = json["categories"].first["problems"].first
+    expect(first["checks"]).to be_present
+    expect(first["checks"]).to all(be_a(String).and(include("Solution()")))
     expect(json["custom"]).to eq([])
     expect(json["summary"]).to include("total" => 75, "by_status" => include("not_started" => 75))
   end

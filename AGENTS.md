@@ -1875,3 +1875,13 @@ row 3 column 0 into `[0, 3]` — normalise with `map(list, ...)` and sort only t
 `harness.py` holds the judge preamble as one `"""..."""` string, so a `"""docstring"""` on a
 helper inside it ends the literal early and the whole module fails to import with "unterminated
 string literal" pointing at a line far below the real cause. Use `#` comments inside the preamble.
+
+### 2026-12-15 — An effect that persists state also fires on mount, which poisons a later default
+The Run panel's scratch pad saved itself from `useEffect(..., [slug, scratch])`, so simply opening
+a problem wrote `""` for it. That was invisible until default checks arrived and the seed read
+`saved ?? defaults` — every problem the owner had ever opened now had a saved empty string that
+outranked the checks, so the feature looked completely dead on exactly the problems they use most
+while working perfectly in tests and on a fresh profile. Two fixes, both worth copying: persist
+from the change handler (an edit is an intention; a mount is not), and treat a blank stored value
+as nothing stored. When adding a default to state that was previously persisted unconditionally,
+assume the old code already wrote a value for every user and decide what that value should mean.

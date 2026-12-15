@@ -36,8 +36,14 @@ const CASE_LABELS: Record<string, string> = {
 /**
  * The scratch pad's starting contents: whatever the owner last typed for this problem, or
  * failing that the problem's own default checks, so Run is ready to press without typing
- * anything. A saved pad always wins, including a deliberately emptied one — re-seeding that
- * would undo the owner's edit every time they came back.
+ * anything.
+ *
+ * A *blank* saved pad counts as nothing saved, for two reasons. Before defaults existed this
+ * component persisted from an effect that also ran on mount, so every problem the owner had
+ * ever opened holds an empty string — honouring those would hide the defaults on exactly the
+ * problems they use most. And a pad cleared to nothing carries no instruction worth keeping:
+ * the checks are one Run away either way, whereas an empty box teaches nothing. Anything the
+ * owner actually typed is kept untouched.
  */
 function readScratch(slug: string, checks: readonly string[], solution: string): string {
   let saved: string | null;
@@ -46,7 +52,15 @@ function readScratch(slug: string, checks: readonly string[], solution: string):
   } catch {
     saved = null; // A browser with site data blocked still gets a working, forgetful scratch pad.
   }
-  return saved ?? seedChecks(checks, solution);
+  return saved !== null && saved.trim() !== "" ? saved : seedChecks(checks, solution);
+}
+
+function saveScratch(slug: string, scratch: string): void {
+  try {
+    window.localStorage.setItem(scratchKey(slug), scratch);
+  } catch {
+    // Nothing to do: the pad still works for this visit.
+  }
 }
 
 export function SolutionRunner({
@@ -73,13 +87,15 @@ export function SolutionRunner({
     };
   }, [makeRunner]);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(scratchKey(slug), scratch);
-    } catch {
-      // Nothing to do: the pad still works for this visit.
-    }
-  }, [slug, scratch]);
+  // Saving happens on an edit, never on mount: an effect over `scratch` also fires on the
+  // first render, which is what wrote an empty pad for every problem before defaults existed.
+  const editScratch = useCallback(
+    (next: string) => {
+      setScratch(next);
+      saveScratch(slug, next);
+    },
+    [slug],
+  );
 
   const run = useCallback(async () => {
     const active = runner.current;
@@ -125,10 +141,10 @@ export function SolutionRunner({
         rows={4}
         spellCheck={false}
         value={scratch}
-        placeholder={
-          "Solution().hasDuplicate([1, 2, 3, 1]) == True\nSolution().hasDuplicate([1, 2, 3]) == False"
-        }
-        onChange={(event) => setScratch(event.target.value)}
+        // Only a problem with no default checks reaches this — the owner's own, which has no
+        // bank entry — so the example names no particular method.
+        placeholder={"Solution().solve(example) == expected\nSolution().solve(edge_case) == 0"}
+        onChange={(event) => editScratch(event.target.value)}
       />
       <RunOutput state={state} />
     </section>
